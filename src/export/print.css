@@ -1,0 +1,45 @@
+@page {
+  size: 595.32pt 841.92pt;
+  margin: 72pt 90pt;
+  @bottom-center {
+    content: counter(page);
+    font: 10.5pt "Times New Roman", serif;
+  }
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: white;
+  color: black;
+  color-scheme: light;
+}
+@media screen {
+  #write { max-width: 415.32pt; }
+}
+#write img {
+  display: inline-block;
+  max-width: 100%;
+  max-height: 438.4pt;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  vertical-align: middle;
+}
+#write .desk-math-inline .katex { font-size: 1em; }
+#write .desk-math-block .katex { font-size: 1.05em; }
+#write .desk-math-block {
+  margin: 3pt 0;
+  text-align: center;
+  break-inside: avoid;
+}
+:where(html:not([data-academic-theme])) #write {
+  color: var(--text-color, #222);
+  font: 12pt/1.65 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+:where(html:not([data-academic-theme])) #write p { margin: 0 0 .85em; }
+:where(html:not([data-academic-theme])) #write table { border-collapse: collapse; max-width: 100%; }
+:where(html:not([data-academic-theme])) #write :is(th, td) { border: 1px solid #bbb; padding: .25em .5em; }
+:where(html:not([data-academic-theme])) #write pre { white-space: pre-wrap; }
+:where(html[data-custom-theme]) body { background-color: var(--bg-color, white); }

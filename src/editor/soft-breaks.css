@@ -1,0 +1,5 @@
+/* Milkdown stores soft breaks as inline hardbreak nodes, distinct from <br>. */
+#write[data-soft-breaks="true"] span[data-type="hardbreak"][data-is-inline="true"]::after {
+  content: "\A" !important;
+  white-space: pre !important;
+}

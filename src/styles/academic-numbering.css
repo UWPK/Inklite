@@ -1,0 +1,43 @@
+/* h1 is the document title. The numbered and official variants begin at h2. */
+:is([data-academic-theme="numbered"], [data-academic-theme="official"]) :is(#write, #outline .outline-list) {
+  counter-reset: academic-h2 academic-h3 academic-h4 academic-h5;
+}
+[data-academic-theme] :is(#write > h2:not(.academic-references), #outline li:has(> [data-level="2"]:not(.academic-references))) {
+  counter-increment: academic-h2;
+  counter-set: academic-h3 0 academic-h4 0 academic-h5 0;
+}
+[data-academic-theme] :is(#write > h3:not(.academic-references), #outline li:has(> [data-level="3"]:not(.academic-references))) {
+  counter-increment: academic-h3;
+  counter-set: academic-h4 0 academic-h5 0;
+}
+[data-academic-theme] :is(#write > h4:not(.academic-references), #outline li:has(> [data-level="4"]:not(.academic-references))) {
+  counter-increment: academic-h4;
+  counter-set: academic-h5 0;
+}
+[data-academic-theme] :is(#write > h5:not(.academic-references), #outline li:has(> [data-level="5"]:not(.academic-references))) {
+  counter-increment: academic-h5;
+}
+[data-academic-theme="numbered"] :is(#write > h2:not(.academic-references), #outline [data-level="2"]:not(.academic-references))::before {
+  content: counter(academic-h2) "\2002";
+}
+[data-academic-theme="numbered"] :is(#write > h3:not(.academic-references), #outline [data-level="3"]:not(.academic-references))::before {
+  content: counter(academic-h2) "." counter(academic-h3) "\2002";
+}
+[data-academic-theme="numbered"] :is(#write > h4:not(.academic-references), #outline [data-level="4"]:not(.academic-references))::before {
+  content: counter(academic-h2) "." counter(academic-h3) "." counter(academic-h4) "\2002";
+}
+[data-academic-theme="numbered"] :is(#write > h5:not(.academic-references), #outline [data-level="5"]:not(.academic-references))::before {
+  content: counter(academic-h2) "." counter(academic-h3) "." counter(academic-h4) "." counter(academic-h5) "\2002";
+}
+[data-academic-theme="official"] :is(#write > h2:not(.academic-references), #outline [data-level="2"]:not(.academic-references))::before {
+  content: counter(academic-h2, simp-chinese-informal) "、";
+}
+[data-academic-theme="official"] :is(#write > h3:not(.academic-references), #outline [data-level="3"]:not(.academic-references))::before {
+  content: "（" counter(academic-h3, simp-chinese-informal) "）";
+}
+[data-academic-theme="official"] :is(#write > h4:not(.academic-references), #outline [data-level="4"]:not(.academic-references))::before {
+  content: counter(academic-h4) ". ";
+}
+[data-academic-theme="official"] :is(#write > h5:not(.academic-references), #outline [data-level="5"]:not(.academic-references))::before {
+  content: "（" counter(academic-h5) "）";
+}

@@ -1,0 +1,21 @@
+/* Map Typora tokens to the writing canvas without changing the app chrome. */
+:root[data-custom-theme] #editor {
+  background: var(--desk-canvas-background, var(--bg-color, var(--editor-bg)));
+}
+:root[data-custom-theme] #write {
+  box-sizing: border-box;
+  color: var(--text-color, var(--fg));
+}
+:root[data-custom-theme] #write pre {
+  color: var(--code-block-text-color, var(--text-color, inherit));
+  background-color: var(--code-block-bg-color, var(--block-bg-color, var(--bg-color, var(--code-bg))));
+}
+:root[data-custom-theme] #write :not(pre) > code {
+  color: var(--inline-code-text-color, var(--code-text-color, var(--text-color, inherit)));
+  background-color: var(--inline-code-bg-color, var(--code-bg-color, var(--code-bg)));
+}
+:root[data-custom-theme] #write pre code {
+  color: inherit;
+  background: transparent;
+  padding: 0;
+}

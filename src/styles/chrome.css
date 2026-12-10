@@ -1,0 +1,896 @@
+/* ---- Chrome -----------------------------------------------------------------
+   Everything around the writing surface: workspace grid, side panes, the rail,
+   the tab row, the format toolbar, search, the conflict banner, the status bar
+   and the dialogs. Consumes tokens.css only — no literal colours or sizes here.
+---------------------------------------------------------------------------- */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100vh;
+}
+
+body {
+  display: grid;
+  /* workspace · status bar. The old command toolbar is gone: all eleven of its
+     buttons already existed as native menu items, so it was ~50px of permanent
+     chrome duplicating the menu bar. */
+  grid-template-rows: 1fr auto;
+  overflow: clip;
+  background: var(--chrome-bg);
+}
+
+/* ---- Workspace: sidebar | main | rail ------------------------------------ */
+/* **Flex, not grid, on purpose.** This is one row of three things — a
+   one-dimensional layout, which is what flexbox is for. It was a grid with
+   `auto` side tracks, and in that arrangement a track can be sized either from
+   the item's specified width or from its max-content contribution; engines
+   disagree, and WebKitGTK sized the middle column such that it painted over the
+   right rail. Flex items are laid out sequentially and cannot overlap, in any
+   engine — so the fix is to stop depending on the behaviour that differs rather
+   than to chase the quirk. */
+#workspace {
+  position: relative; /* resize handles are positioned against this */
+  display: flex;
+  align-items: stretch;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* ---- Resize handles ------------------------------------------------------ */
+/* Positioned against #workspace and offset by the same variables that size the
+   panes, so a handle tracks its pane through both drags and collapse animations
+   without any JS keeping them in sync. */
+.pane-resize {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: var(--z-panel);
+  width: 9px;
+  cursor: col-resize;
+  background: transparent;
+  transition: background var(--dur-fast) var(--ease);
+  touch-action: none; /* required for pointer capture to survive a touch drag */
+}
+
+.pane-resize[data-edge="left"] {
+  left: calc(var(--sidebar-w, 240px) - 4px);
+}
+
+.pane-resize::after {
+  content: "";
+  position: absolute;
+  inset: 0 4px;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.pane-resize:hover::after,
+.pane-resize[data-dragging="true"]::after,
+.pane-resize:focus-visible::after {
+  opacity: 1;
+}
+
+.pane-resize:focus-visible {
+  outline: none; /* the ::after bar is the focus affordance here */
+}
+
+#workspace.sidebar-hidden .pane-resize[data-edge="left"] {
+  display: none;
+}
+
+/* ---- Sidebar ------------------------------------------------------------- */
+.sidebar-empty {
+  color: var(--muted);
+  font-style: italic;
+  padding: var(--sp-2);
+}
+
+/* The empty state carries its own fix, so it is a small stack rather than one
+   italic line. `min-width: 0` because it lives in a pane that collapses to
+   zero (§12b rule 3). */
+.sidebar-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.sidebar-empty-text {
+  margin: 0;
+}
+
+.sidebar-empty-btn {
+  min-height: var(--target);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--chrome-raised);
+  color: var(--fg);
+  cursor: pointer;
+  font: inherit;
+  font-style: normal;
+}
+
+.sidebar-empty-btn:hover {
+  background: var(--hover-bg);
+}
+
+.sidebar-empty-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-style: normal;
+  color: var(--dim);
+  /* A long folder-path or URL in this copy must not set the pane's min-content
+     width (§12b rule 4). */
+  overflow-wrap: anywhere;
+}
+
+#sidebar-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--folder-ink);
+  font-family: var(--folder-font);
+}
+
+.sidebar-root {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px 6px 12px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sidebar-root-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar-root-name {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-root-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.sidebar-root-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--folder-muted);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.sidebar-root-btn:hover {
+  background: var(--folder-hover);
+  color: var(--folder-hover-ink);
+}
+
+
+/* ---- Inline name field (new note / new folder / rename) ------------------- */
+.sidebar-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-1) 0;
+  min-width: 0;
+}
+
+.sidebar-edit-input {
+  min-height: var(--target-sm);
+  width: 100%;
+  min-width: 0;
+  padding: 0 var(--sp-1);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-sm);
+  background: var(--chrome-raised);
+  color: var(--fg);
+  font: inherit;
+}
+
+/* The message the backend refused the name with. `anywhere` because it can
+   quote a name the user typed, which may be one long unbroken string (§12b
+   rule 4). */
+.sidebar-edit-error {
+  font-size: var(--text-xs);
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+/* ---- Context menu -------------------------------------------------------- */
+.context-menu {
+  position: fixed;
+  z-index: var(--z-dialog);
+  min-width: 10rem;
+  padding: var(--sp-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--chrome-raised);
+  box-shadow: var(--shadow-panel);
+  font-size: var(--text-sm);
+}
+
+/* Where a hovered link goes, and how to follow it (main.ts installLinkTip). */
+.link-tip {
+  position: fixed;
+  z-index: var(--z-dialog);
+  max-width: min(32rem, calc(100vw - 16px));
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: var(--chrome-raised);
+  box-shadow: var(--shadow-panel);
+  color: var(--fg);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--target);
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--fg);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.context-menu-item:hover:not(:disabled),
+.context-menu-item:focus-visible {
+  background: var(--hover-bg);
+}
+
+.context-menu-item[data-danger="true"] {
+  color: var(--danger);
+}
+
+.context-menu-item:disabled {
+  color: var(--dim);
+  cursor: default;
+}
+
+.context-menu-sep {
+  height: 1px;
+  margin: var(--sp-1) 0;
+  background: var(--border);
+}
+
+.sidebar-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  margin: 2px 10px 5px;
+  padding: 0 6px;
+  border: 1px solid var(--folder-rule);
+  border-radius: 5px;
+  color: var(--folder-muted);
+}
+.sidebar-search:focus-within { border-color: var(--folder-chevron); }
+.sidebar-search input {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--folder-ink);
+  font: 13px var(--folder-font);
+}
+.sidebar-search input::placeholder, .sidebar-search-empty { color: var(--folder-muted); }
+.sidebar-search-empty { padding: 0 6px; font-size: 13px; }
+
+.sidebar-tree-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 2px 8px 12px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--folder-scrollbar) transparent;
+}
+
+#sidebar-body .tree {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#sidebar-body details > .tree {
+  margin-left: 11px;
+  padding-left: 9px;
+  border-left: 1px solid var(--folder-guide);
+}
+
+#sidebar-body details:not([open]) > .tree {
+  display: none;
+}
+
+#sidebar-body summary,
+#sidebar-body .file-entry {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--folder-ink);
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--folder-font);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+#sidebar-body summary::-webkit-details-marker {
+  display: none;
+}
+
+#sidebar-body :is(summary, .file-entry):hover {
+  background: var(--folder-hover);
+  color: var(--folder-hover-ink);
+}
+
+#sidebar-body .file-entry[data-active="true"] {
+  background: var(--folder-active);
+  color: var(--folder-active-ink);
+}
+
+#sidebar-body :is(summary, .file-entry, .sidebar-root-btn):focus-visible {
+  outline: 1.5px solid var(--folder-active-ink);
+  outline-offset: -1.5px;
+}
+
+.sidebar-row-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-root-icon,
+.sidebar-row-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.sidebar-row-chevron,
+.sidebar-row-spacer {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+.sidebar-row-chevron {
+  color: var(--folder-chevron);
+  transition: transform 150ms ease, color 140ms ease;
+}
+
+#sidebar-body summary:hover .sidebar-row-chevron {
+  color: inherit;
+}
+
+#sidebar-body details[open] > summary .sidebar-row-chevron {
+  transform: rotate(90deg);
+}
+
+#sidebar-body details[open] > summary .sidebar-folder-closed,
+#sidebar-body details:not([open]) > summary .sidebar-folder-open {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sidebar-body :is(summary, .file-entry, .sidebar-root-btn, .sidebar-row-chevron) {
+    transition: none;
+  }
+}
+
+
+/* ---- Outline ------------------------------------------------------------- */
+.outline-list,
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.outline-entry {
+  display: flex;
+  align-items: center;
+  min-height: var(--target-sm);
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: var(--text-sm);
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-sm);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.outline-entry[data-level="1"] { font-weight: 600; }
+.outline-entry[data-level="2"] { padding-left: var(--sp-3); }
+.outline-entry[data-level="3"] { padding-left: var(--sp-5); }
+.outline-entry[data-level="4"] { padding-left: var(--sp-6); }
+.outline-entry[data-level="5"] { padding-left: calc(var(--sp-6) + var(--sp-3)); }
+.outline-entry[data-level="6"] { padding-left: calc(var(--sp-6) + var(--sp-5)); }
+
+.outline-entry:hover {
+  background: var(--hover-bg);
+}
+
+.outline-entry[data-active="true"] {
+  background: var(--active-bg);
+  color: var(--active-fg);
+  font-weight: 600;
+}
+
+.outline-empty {
+  color: var(--muted);
+  font-style: italic;
+  padding: var(--sp-2);
+}
+
+/* ---- Version history ----------------------------------------------------- */
+.history-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-height: var(--target-sm);
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: var(--text-sm);
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-sm);
+}
+
+.history-entry:hover {
+  background: var(--hover-bg);
+}
+
+.history-entry[data-active="true"] {
+  background: var(--active-bg);
+  color: var(--active-fg);
+  font-weight: 600;
+}
+
+.history-size {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-empty {
+  color: var(--muted);
+  font-style: italic;
+  padding: var(--sp-2);
+}
+
+.history-header {
+  font-weight: 600;
+  font-size: var(--text-xs);
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: var(--sp-1) var(--sp-1) var(--sp-2);
+}
+
+.history-diff {
+  margin-top: var(--sp-2);
+  border-top: 1px solid var(--border);
+  padding-top: var(--sp-2);
+}
+
+.history-diff-body {
+  margin: 0 0 var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+.history-diff-line[data-op="add"] {
+  background: rgb(31 164 99 / 18%);
+}
+
+.history-diff-line[data-op="del"] {
+  background: rgb(214 73 75 / 18%);
+}
+
+/* It was a bare <button> with only a cursor, so the panel's one action read as
+   a caption under the diff. Styled as the app's outlined primary action. */
+.history-restore {
+  align-self: flex-start;
+  min-height: var(--target-sm);
+  margin-top: var(--sp-2);
+  padding: 0 var(--sp-3);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent);
+  background: none;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+
+.history-restore:hover {
+  background: var(--hover-bg);
+}
+
+/* ---- Main column --------------------------------------------------------- */
+/* `flex: 1 1 0` with `min-width: 0` is what keeps the editor inside the space
+   the two panes leave: it takes the remainder and is allowed to shrink below its
+   content's intrinsic width instead of pushing past the rail. Without the
+   `min-width: 0`, a flex item's automatic minimum size is its content, and a
+   wide table or a long unbroken line would force the column wider than its
+   share — the overlap this layout is here to make impossible. */
+/* **Flex column, not grid** — the same reasoning as #workspace, one level in.
+   As a grid, #main declared rows but no column, so it got one *implicit* column
+   sized `auto` (= `minmax(min-content, max-content)`). Engines may resolve that
+   against the container's definite width or against the content's max-content,
+   and a ProseMirror contenteditable has a large max-content — so under the
+   second reading the column grew and its children painted outside #main, over
+   the rail. The chrome rows never revealed it: short content never exceeds the
+   width. Only the editor row did, which is exactly the asymmetry observed
+   on-device.
+
+   A single-column grid is a flex column with extra degrees of freedom. In a flex
+   column, children stretch to the container's width and cannot exceed it. */
+#main {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--editor-bg);
+}
+
+/* tab row · format toolbar · search · conflict banner — intrinsic height, never
+   shrinking away when the document is long. */
+#main > :where(#tabrow, #searchbar, #conflictbar) {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+/* ---- Tab row: ☰ | tabs | ≡ ⟲ --------------------------------------------- */
+/* Each pane toggle sits on the side it controls, so the control's position is
+   itself the affordance. */
+#tabrow {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-1);
+  background: var(--chrome-bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.pane-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  align-self: center;
+  min-width: var(--target);
+  height: var(--target);
+  padding: 0 var(--sp-1);
+  font: inherit;
+  font-size: var(--text-base);
+  line-height: 1;
+  color: var(--muted);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.pane-toggle:hover {
+  background: var(--hover-bg);
+  color: var(--fg);
+}
+
+.pane-toggle[data-active="true"] {
+  background: var(--active-bg);
+  color: var(--active-fg);
+}
+
+#tabbar {
+  display: flex;
+  align-items: stretch;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  /* Even a "thin" scrollbar took a third of the strip's height and squeezed the
+     tabs. The wheel scrolls it sideways (tabs.ts) and the active tab is kept in
+     view, so the bar carries no information worth the room. */
+  scrollbar-width: none;
+}
+
+/* Tabs give up width (label ellipsized) before the strip has to scroll at all. */
+.tab {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex: 0 1 auto;
+  min-width: 7rem;
+  min-height: var(--target);
+  max-width: 15rem;
+  padding: 0 var(--sp-1) 0 var(--sp-2);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition:
+    color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+
+.tab:hover {
+  background: var(--hover-bg);
+}
+
+.tab[data-active="true"] {
+  color: var(--fg);
+  font-weight: 600;
+  background: var(--editor-bg);
+  border-bottom-color: var(--accent);
+}
+
+.tab-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--target-sm);
+  height: var(--target-sm);
+  font: inherit;
+  line-height: 1;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+  border-radius: var(--r-sm);
+  flex: 0 0 auto;
+}
+
+.tab-close:hover {
+  background: var(--border);
+  color: var(--fg);
+}
+
+/* ---- Find & Replace ------------------------------------------------------ */
+.searchbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--chrome-bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.searchbar[hidden] {
+  display: none;
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.search-input {
+  font: inherit;
+  font-size: var(--text-md);
+  flex: 1;
+  max-width: 20rem;
+  height: var(--target);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--editor-bg);
+  color: var(--fg);
+}
+
+.search-count {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  min-width: 5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.search-btn {
+  font: inherit;
+  font-size: var(--text-sm);
+  height: var(--target);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--chrome-raised);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.search-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--hover-bg);
+}
+
+/* ---- Conflict banner ----------------------------------------------------- */
+/* The warning role rather than danger: nothing has been lost, a decision is due. */
+.conflict-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  border-bottom: 1px solid var(--warn-border);
+  font-size: var(--text-md);
+}
+
+.conflict-bar[hidden] {
+  display: none;
+}
+
+.conflict-bar-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.conflict-bar-btn {
+  flex: 0 0 auto;
+  min-height: var(--target-sm);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--warn-border);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.conflict-bar-btn:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+/* ---- Status bar ---------------------------------------------------------- */
+#statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: 0 var(--sp-3);
+  min-height: 1.75rem;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  background: var(--chrome-bg);
+}
+
+/* The inline action a status message can carry (Undo, after a delete). Styled
+   as a link rather than a button: it sits inside a sentence, and the status bar
+   is 1.75rem tall — a bordered control would not fit without growing it. */
+.status-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+}
+
+.status-action:hover {
+  color: var(--fg);
+}
+
+.status-right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+#docstats {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The theme picker lives here now that the command toolbar is gone: it is a
+   preference, consulted rarely, and the status bar is where preferences live in
+   every editor a user is likely to arrive from. */
+#theme-select {
+  font: inherit;
+  font-size: var(--text-xs);
+  height: 1.5rem;
+  padding: 0 var(--sp-1);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+#theme-select:hover {
+  background: var(--hover-bg);
+  border-color: var(--border);
+  color: var(--fg);
+}
+
+/* ---- Focus --------------------------------------------------------------- */
+/* One rule for every interactive element. There was no visible focus state at
+   all before this pass, which made the app unusable by keyboard alone. Gold is
+   reserved for exactly this, so a ring can never be mistaken for a selection. */
+:where(button, select, input, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}

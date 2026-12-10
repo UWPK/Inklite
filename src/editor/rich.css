@@ -1,0 +1,140 @@
+.desk-math { cursor: pointer; }
+.desk-math-block { display: block; text-align: center; margin: 1em 0; }
+.desk-math.editing { display: inline-flex; flex-direction: column; max-width: 100%; vertical-align: middle; cursor: default; }
+.desk-math-block.editing { display: flex; }
+.desk-math.editing > .desk-math-preview { order: 2; }
+.desk-math-field { display: none; position: relative; }
+.desk-math.editing .desk-math-field { display: block; }
+#write .desk-math-field :is(.desk-math-input, .desk-math-overlay) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 12em;
+  min-height: 3em;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: .5em;
+  font: max(.85rem, .9em)/1.5 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  tab-size: 4;
+  text-align: left;
+  text-indent: 0;
+  letter-spacing: normal;
+  direction: ltr;
+}
+#write .desk-math-field .desk-math-overlay {
+  position: absolute;
+  inset: 0;
+  color: var(--fg);
+  background: var(--editor-bg);
+  overflow: hidden;
+  pointer-events: none;
+}
+.desk-math-bracket[data-depth="0"] { color: var(--accent); }
+.desk-math-bracket[data-depth="1"] { color: light-dark(#7950a1, #d7a5f9); }
+.desk-math-bracket[data-depth="2"] { color: light-dark(#157357, #81c7a8); }
+.desk-math-bracket.is-current { background: var(--active-bg); border-radius: 2px; }
+#write .desk-math-field .desk-math-input {
+  position: relative;
+  display: block;
+  color: transparent;
+  caret-color: var(--fg);
+  background: transparent;
+  resize: vertical;
+  scrollbar-width: none;
+}
+#write .desk-math-input::selection { color: transparent; background: color-mix(in srgb, var(--accent) 24%, transparent); }
+@media (forced-colors: active) {
+  #write .desk-math-field .desk-math-overlay { display: none; }
+  #write .desk-math-field .desk-math-input { color: CanvasText; background: Canvas; }
+  #write .desk-math-input::selection { color: HighlightText; background: Highlight; }
+}
+.desk-math-input[hidden], .desk-math-actions[hidden], .desk-math-remove[hidden] { display: none; }
+.desk-math > [data-empty] {
+  padding: 1px 7px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 5px;
+  color: var(--muted);
+  font: .8em var(--font-ui);
+  white-space: nowrap;
+}
+.desk-math.editing > [data-empty] { display: none; }
+.desk-math-actions { display: flex; justify-content: flex-end; gap: 4px; margin: 4px 0; }
+.desk-math-action {
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--muted);
+  background: transparent;
+  font: .8em var(--font-ui);
+  cursor: pointer;
+}
+.desk-math-action:hover, .desk-math-action:focus-visible { color: var(--fg); background: var(--hover-bg); }
+.desk-math-remove:hover, .desk-math-remove:focus-visible { color: var(--danger); }
+.desk-table-toolbar, .desk-table-dialog { position: fixed; z-index: 100; color: var(--fg); background: var(--chrome-raised, var(--editor-bg)); border: 1px solid var(--border); border-radius: 9px; box-shadow: 0 8px 24px rgba(0,0,0,.16); backdrop-filter: blur(10px); }
+.desk-table-toolbar { display: flex; flex-wrap: wrap; width: max-content; box-sizing: border-box; gap: 2px; padding: 4px; }
+.desk-table-toolbar[hidden] { display: none; }
+.desk-table-toolbar button { display: grid; place-items: center; width: 29px; height: 29px; border: 0; border-radius: 5px; background: transparent; color: inherit; cursor: pointer; }
+.desk-table-toolbar button:hover, .desk-table-toolbar button:focus-visible { background: var(--hover-bg); }
+.desk-table-toolbar button.desk-table-delete { color: #d34a4a; }
+.desk-table-toolbar button:disabled { opacity: .45; cursor: default; }
+#write.ProseMirror :is(td, th).selectedCell { background-color: color-mix(in srgb, var(--fg) 12%, transparent); }
+#write.ProseMirror-hideselection :is(.selectedCell, .selectedCell *)::selection { background: transparent; color: inherit; }
+.desk-table-toolbar svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.desk-table-dialog { box-sizing: border-box; overflow: auto; padding: 12px; }
+.desk-table-size { padding: 0 0 8px; font-size: .85rem; }
+.desk-table-grid { display: grid; gap: 3px; }
+.desk-table-grid [role="row"] { display: flex; gap: 3px; }
+.desk-table-grid button { width: 20px; height: 20px; padding: 0; border: 1px solid var(--border-strong, var(--border)); border-radius: 3px; background: transparent; cursor: pointer; }
+.desk-table-grid button.selected { background: var(--accent); border-color: var(--accent); opacity: .6; }
+.desk-table-grid button:focus-visible { outline: 2px solid var(--focus-ring, var(--accent)); outline-offset: 1px; }
+.desk-source .desk-table-toolbar { display: none; }
+#write li[data-item-type="task"] { list-style: none; position: relative; }
+#write li[data-item-type="task"]::before { display: none; }
+#write .desk-task-checkbox { position: absolute; left: -1.4em; top: .32em; width: 1em; height: 1em; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.desk-code-block { position: relative; margin: .9em 0; }
+#write .desk-code-block pre { margin: 0; padding: 2.5em 1em 1em; overflow-x: auto; border-radius: 8px; }
+.desk-code-controls { position: absolute; z-index: 1; top: .4em; right: .5em; display: flex; gap: 4px; opacity: .65; transition: opacity 120ms ease; }
+.desk-code-block:hover .desk-code-controls, .desk-code-controls:focus-within { opacity: 1; }
+.desk-code-controls button { font: 12px system-ui, sans-serif; color: var(--fg); background: var(--chrome-raised, var(--editor-bg)); border: 1px solid var(--border); border-radius: 5px; padding: 3px 6px; }
+.desk-code-controls .desk-code-language {
+  padding-inline-end: 24px;
+  background-image: var(--select-chevron);
+  background-position: right 5px center;
+  background-repeat: no-repeat;
+  background-size: 14px;
+}
+@media (forced-colors: active) {
+  .desk-code-controls .desk-code-language { padding-inline-end: 6px; background-image: none; }
+}
+.desk-code-controls button { cursor: pointer; }
+#write .hljs-keyword, #write .hljs-selector-tag, #write .hljs-literal { color: #bb6bcb; }
+#write .hljs-string, #write .hljs-attr { color: #5c9d73; }
+#write .hljs-number, #write .hljs-built_in { color: #c98744; }
+#write .hljs-comment { color: #8b9298; font-style: italic; }
+#write .hljs-title, #write .hljs-function, #write .hljs-name { color: #5896d1; }
+.desk-table-handles { position: fixed; inset: 0; z-index: 99; pointer-events: none; }
+.desk-table-handles button {
+  position: fixed; transform: translate(-50%, -50%); pointer-events: auto; touch-action: none;
+  padding: 0; width: 18px; height: 18px; border: 0; border-radius: 5px;
+  background: var(--chrome-raised, var(--editor-bg)); color: var(--fg); cursor: pointer;
+  opacity: .72; transition: opacity 120ms;
+}
+.desk-table-handles button:hover, .desk-table-handles button:focus-visible { opacity: 1; }
+.desk-table-handles .desk-table-grip { background: transparent; cursor: grab; }
+.desk-table-grip::after { content: ""; display: block; margin: auto; border-radius: 5px; background: currentColor; opacity: .38; }
+.desk-table-grip.row { width: 16px; height: 26px; }
+.desk-table-grip.column { width: 26px; height: 16px; }
+.desk-table-grip.row::after { width: 5px; height: 20px; }
+.desk-table-grip.column::after { width: 20px; height: 5px; }
+.desk-table-drop { position: fixed; background: var(--fg); opacity: .55; pointer-events: none; }
+.desk-table-toolbar button { display: block; width: auto; padding: 0 8px; white-space: nowrap; font: inherit; font-size: 12px; }
+.desk-table-toolbar[data-axis="row"] button:not([data-axis="row"]),
+.desk-table-toolbar[data-axis="column"] button:not([data-axis="column"]),
+.desk-table-toolbar[data-axis="table"] button:not([data-axis="table"]) { display: none; }
+.desk-source .desk-table-handles { display: none; }
+#write .tableWrapper { max-width: 100%; overflow-x: auto; }
+#write .tableWrapper :is(td, th) { position: relative; min-width: 4.5em; }
+#write .column-resize-handle { position: absolute; top: 0; right: -1px; bottom: 0; width: 2px; background: currentColor; opacity: .32; pointer-events: none; }
+#write.resize-cursor { cursor: col-resize; }

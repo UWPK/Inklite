@@ -1,0 +1,65 @@
+[data-academic-theme] #write {
+  font-family: "Times New Roman", SimSun, "宋体", "Noto Serif CJK SC", serif;
+  font-size: calc(var(--desk-font-size, 16px) * 1.125 * var(--editor-zoom, 1));
+  line-height: 1.95;
+  font-kerning: normal;
+  text-autospace: no-autospace;
+  text-spacing-trim: space-all;
+}
+[data-academic-theme] #editor #write > p {
+  margin: 0;
+  text-align: justify;
+}
+[data-academic-theme] #editor #write > p + p { margin-top: .55em; }
+[data-academic-theme] #editor #write > p.academic-image-only {
+  text-align: center;
+  text-indent: 0;
+}
+[data-academic-theme] #write :is(sup, sub) {
+  font-size: 75%;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+[data-academic-theme] #write sup { top: -.45em; }
+[data-academic-theme] #write sub { bottom: -.25em; }
+[data-academic-theme] #write > :is(h1,h2,h3,h4,h5,h6) {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font-family: inherit;
+  font-weight: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: start;
+}
+[data-academic-theme] #write > :is(h1,h2) {
+  font-size: calc(16em / 12);
+  line-height: calc(29 / 16);
+  font-weight: bold;
+}
+[data-academic-theme] #write > h1 {
+  font-family: "Times New Roman", SimHei, "黑体", sans-serif;
+  text-align: center;
+}
+[data-academic-theme] #write > h3 {
+  font-size: calc(14em / 12);
+  line-height: calc(26 / 14);
+}
+[data-academic-theme] #write > :is(h4,h5,h6) {
+  font-size: 1em;
+  line-height: inherit;
+}
+[data-academic-theme] #write :is(.desk-code-block pre, blockquote) { text-indent: 0; }
+[data-academic-theme] #write table {
+  border: 0;
+  border-top: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  background: transparent;
+}
+[data-academic-theme] #write :is(th,td) {
+  background: transparent;
+  border: 0;
+}
+[data-academic-theme] #write th { border-bottom: .8px solid currentColor; }

@@ -1,0 +1,109 @@
+#write {
+  font-family: "Times New Roman", SimSun, "宋体", "Noto Serif CJK SC", serif;
+  font-size: 12pt;
+  line-height: 23.4pt;
+  font-kerning: normal;
+  letter-spacing: normal;
+  text-spacing-trim: space-all;
+  text-autospace: no-autospace;
+  line-break: strict;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+#write p, #write :is(h1,h2,h3,h4,h5,h6,ul,ol) {
+  margin: 0;
+  padding-block: 0;
+}
+#write p {
+  text-indent: 2em;
+  text-align: justify;
+  orphans: 2;
+  widows: 2;
+}
+#write :is(li,blockquote,table,figure) p,
+#write p.academic-image-only { text-indent: 0; }
+#write p.academic-image-only, #write figure p { text-align: center; }
+#write :is(sup, sub) {
+  font-size: 75%;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+#write sup { top: -.45em; }
+#write sub { bottom: -.25em; }
+#write :is(h1,h2,h3,h4,h5,h6) {
+  break-inside: avoid;
+  break-after: avoid;
+  text-align: start;
+  font-weight: normal;
+}
+#write :is(h1,h2) { font-size: 16pt; line-height: 29pt; font-weight: bold; }
+#write h1 {
+  font-family: "Times New Roman", SimHei, "黑体", sans-serif;
+  text-align: center;
+}
+#write h3 { font-size: 14pt; line-height: 26pt; }
+#write :is(h4,h5,h6) { font-size: 12pt; line-height: 23.4pt; }
+#write :is(ol,ul) { padding-inline-start: 2em; }
+#write blockquote { margin: 0 0 0 2em; }
+#write pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font: 10.5pt/15.6pt Consolas, monospace;
+}
+#write hr { border: 0; border-top: .5pt solid black; }
+#write a { color: inherit; text-decoration: none; }
+#write figure.academic-figure {
+  margin: 10pt 0;
+  break-inside: avoid;
+  text-align: center;
+}
+#write :is(.academic-figure-caption,.academic-table-caption,.academic-table-caption-after,table caption) {
+  font-size: 10.5pt;
+  line-height: 13pt;
+  font-weight: normal;
+  text-align: center;
+  text-indent: 0;
+  margin: 6pt 0;
+}
+#write :is(.academic-figure-caption,.academic-table-caption,.academic-table-caption-after) :is(strong,b) {
+  font-weight: inherit;
+}
+#write .academic-caption-label { font-weight: bold; margin-inline-end: 1em; }
+#write :is(.academic-table-caption,table caption) { break-after: avoid; }
+#write table caption { caption-side: top; }
+#write table {
+  border-collapse: collapse;
+  max-width: 100%;
+  margin: 8pt auto;
+  font-size: 10.5pt;
+  line-height: 13pt;
+  border-top: 1.2pt solid black;
+  border-bottom: 1.2pt solid black;
+}
+#write table:has(tfoot.academic-table-footer) { border-bottom: 0; }
+#write thead { display: table-header-group; }
+#write thead tr:last-child > :is(th,td) { border-bottom: .6pt solid black; }
+#write tr { break-inside: avoid; }
+#write :is(th,td) {
+  padding: 2.5pt 3pt;
+  overflow-wrap: break-word;
+  font-variant-numeric: tabular-nums;
+}
+#write .academic-table-number, #write .academic-table-unwrapped :is(th,td) { white-space: nowrap; }
+#write td a { overflow-wrap: anywhere; }
+#write col { width: auto !important; }
+#write tfoot.academic-table-footer { display: table-footer-group; break-inside: avoid; }
+#write tfoot.academic-table-footer .academic-footer-line > td {
+  height: 0;
+  padding: 0;
+  font-size: 0;
+  line-height: 0;
+  border-bottom: 1.2pt solid black;
+}
+#write .academic-reference-entry {
+  padding-inline-start: 2em;
+  text-indent: -2em;
+  text-align: start;
+}

@@ -1,0 +1,31 @@
+# Rust / Cargo
+/target
+/src-tauri/target
+/src-tauri/gen/schemas
+
+# Node / frontend
+node_modules
+dist
+dist-ssr
+*.local
+
+# UI harness output — screenshots and Playwright scratch (the harness itself is tracked)
+/.playwright-mcp/
+/toril-harness-*.png
+/sweep-*.png
+
+# Signing keys — a backstop, not the intended home. The updater's private key
+# belongs outside the repository entirely (docs/RELEASE-SIGNING.md); losing it
+# strands every installed copy, and committing it lets anyone ship an "update"
+# that Toril would trust and install.
+*.key
+*.key.pub
+/.tauri/
+
+# Editor / OS
+.DS_Store
+.idea/
+.claude/settings.local.json
+
+# Private working notes (not for the public repo)
+MARKETING.md

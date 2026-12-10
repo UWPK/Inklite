@@ -1,0 +1,119 @@
+.preferences-page {
+  position: fixed;
+  inset: var(--window-chrome-height, 0px) 0 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  background: var(--editor-bg);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  animation: preferences-enter 160ms ease-out both;
+}
+.preferences-page[hidden] { display: none; }
+@keyframes preferences-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.preferences-header { min-height: 82px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 16px 32px; border-bottom: 1px solid var(--border); }
+.preferences-header h1, .preferences-content h2 { font-weight: 600; letter-spacing: .01em; }
+.preferences-header h1 { margin: 3px 0 0; font-size: 1.35rem; }
+.preferences-eyebrow { font-size: .62rem; font-weight: 700; letter-spacing: .13em; color: var(--dim); }
+.preferences-page button, .preferences-page input, .preferences-page select { font: inherit; color: inherit; }
+.preferences-page button, .preferences-page select { cursor: pointer; }
+.preferences-page :is(button, input[type="checkbox"]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.preferences-page :is(select, input:not([type="checkbox"])):focus-visible {
+  outline: 2px solid transparent;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.preferences-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  width: 38px;
+  height: 38px;
+  color: var(--muted) !important;
+}
+.preferences-close svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.6; }
+.preferences-close:hover { background: var(--hover-bg); }
+.preferences-layout { display: flex; flex: 1; min-height: 0; }
+.preferences-sidebar { width: 200px; flex: 0 0 200px; background: var(--chrome-bg); border-right: 1px solid var(--border); padding: 24px 14px; }
+.preferences-search input { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--editor-bg); }
+.preferences-nav { display: grid; gap: 4px; margin-top: 20px; }
+.preferences-nav button { padding: 9px 12px; text-align: left; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
+.preferences-nav button:hover { background: var(--hover-bg); }
+.preferences-nav button.is-active { background: var(--active-bg); color: var(--active-fg); font-weight: 600; }
+.preferences-form { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.preferences-content { flex: 1; overflow: auto; width: 100%; max-width: 760px; padding: 42px 40px 24px; margin: 0 auto; }
+.preferences-content section[hidden], .preferences-result[hidden], .preferences-empty[hidden] { display: none; }
+.preferences-content h2 { margin: 0; font-size: 1.4rem; }
+.preferences-intro { margin: 8px 0 30px; color: var(--muted); line-height: 1.6; }
+.preferences-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 78px; padding: 15px 0; border-bottom: 1px solid var(--border); }
+.preferences-row strong, .preferences-path strong { display: block; font-size: .9rem; font-weight: 600; }
+.preferences-row small { display: block; margin-top: 5px; color: var(--muted); font-size: var(--text-sm); line-height: 1.5; }
+.preferences-page select, .preferences-page input[name="fontFamily"], .preferences-page input[type="number"], .preferences-path input, .preferences-row button, .preferences-path button { border: 1px solid var(--border-strong); border-radius: 7px; background: var(--chrome-raised); padding: 8px 10px; }
+.preferences-page :is(select, input[name="fontFamily"]) {
+  box-sizing: border-box;
+  flex: none;
+  width: min(50%, 230px);
+  height: 36px;
+  padding: 7px 34px 7px 12px;
+  background-image: var(--select-chevron);
+  background-position: right 11px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
+}
+.preferences-page select { appearance: none; text-overflow: ellipsis; }
+.preferences-page input[name="fontFamily"] { position: relative; }
+.preferences-page input[name="fontFamily"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 32px;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.preferences-margins { margin: 0; padding: 0 0 16px; border: 0; border-bottom: 1px solid var(--border); }
+.preferences-margins legend { padding: 0; font-size: .9rem; font-weight: 600; }
+.preferences-margins small { display: block; margin: 5px 0 12px; color: var(--muted); font-size: var(--text-sm); }
+.preferences-margins > div { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.preferences-margins label { display: inline-flex; align-items: center; gap: 7px; }
+.preferences-margins input { width: 74px; text-align: right; }
+.preferences-row button:hover, .preferences-path button:hover { background: var(--hover-bg); }
+.preferences-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.preferences-number { color: var(--muted); white-space: nowrap; }
+.preferences-number input { width: 76px; text-align: right; }
+.preferences-number input::-webkit-inner-spin-button { appearance: none; }
+.preferences-switch { appearance: none; width: 38px; height: 22px; border-radius: 22px; background: var(--border-strong); position: relative; cursor: pointer; transition: background var(--dur-fast); flex: none; }
+.preferences-switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: white; transition: transform var(--dur-fast); }
+.preferences-switch:checked { background: var(--accent); }
+.preferences-switch:checked::before { transform: translateX(16px); }
+.preferences-path { display: block; padding: 15px 0; border-bottom: 1px solid var(--border); }
+.preferences-path > span { display: flex; gap: 8px; margin-top: 9px; }
+.preferences-path input { flex: 1; min-width: 0; }
+.preferences-path small { display: block; margin-top: 6px; color: var(--muted); overflow-wrap: anywhere; }
+.preferences-range { display: inline-flex; gap: 10px; align-items: center; }
+.preferences-range input { width: 140px; accent-color: var(--accent); }
+.preferences-range output { width: 3.5em; font-variant-numeric: tabular-nums; text-align: right; }
+.preferences-result { white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; border-radius: 8px; background: var(--chrome-sunken); color: var(--fg); line-height: 1.6; }
+.preferences-empty { color: var(--muted); }
+.preferences-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+@media (max-width: 600px) {
+  .preferences-header { min-height: 64px; padding: 12px 18px; }
+  .preferences-sidebar { width: 135px; flex-basis: 135px; padding: 18px 8px; }
+  .preferences-content { padding: 28px 18px; }
+  .preferences-row { align-items: flex-start; flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { .preferences-page { animation: none; } .preferences-switch, .preferences-switch::before { transition: none; } }
+
+@media (forced-colors: active) {
+  .preferences-page :is(select, input[name="fontFamily"]) { background-image: none; padding-inline-end: 12px; }
+  .preferences-page select { appearance: auto; }
+  .preferences-page input[name="fontFamily"]::-webkit-calendar-picker-indicator { position: static; width: auto; opacity: 1; }
+}

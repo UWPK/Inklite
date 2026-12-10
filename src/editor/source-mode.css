@@ -1,0 +1,43 @@
+#source-editor {
+  --source-heading: #324f7e;
+  --source-mark: #65748d;
+  --source-link: #285c9d;
+  --source-code: #875039;
+  --source-quote: #667486;
+  --source-fence: rgba(99, 119, 150, .08);
+  --source-comment: #778174;
+}
+html[data-window-theme="dark"] #source-editor,
+html[data-theme="dark"]:not([data-window-theme]) #source-editor {
+  --source-heading: #b4c9f5;
+  --source-mark: #96a7c2;
+  --source-link: #8dbdff;
+  --source-code: #efbc98;
+  --source-quote: #a5b2c5;
+  --source-fence: rgba(169, 187, 220, .09);
+  --source-comment: #a0b29d;
+}
+#source-editor .cm-content { line-height: 1.75; caret-color: var(--accent); }
+#source-editor .cm-line { padding-block: 2px; }
+#source-editor .cm-cursor, #source-editor .cm-dropCursor { border-left: 2px solid var(--accent); }
+#source-editor .cm-selectionBackground, #source-editor .cm-focused .cm-selectionBackground,
+#source-editor .cm-content ::selection { background: color-mix(in srgb, var(--accent) 32%, transparent); }
+#source-editor .source-heading { color: var(--source-heading); font-weight: 700; }
+#source-editor .source-heading-line-1 { font-size: 1.35em; }
+#source-editor .source-heading-line-2 { font-size: 1.2em; }
+#source-editor .source-heading-line-3 { font-size: 1.12em; }
+#source-editor .source-strong { font-weight: 700; }
+#source-editor .source-emphasis { font-style: italic; }
+#source-editor .source-strike { text-decoration: line-through; }
+#source-editor .source-link { color: var(--source-link); text-decoration: underline; }
+#source-editor .source-code, #source-editor .source-string { color: var(--source-code); }
+#source-editor .cm-line:not(.source-fenced-line) .source-code {
+  background: var(--code-bg);
+  border-radius: 3px;
+}
+#source-editor .source-quote { color: var(--source-quote); }
+#source-editor .source-marker { color: var(--source-mark); }
+#source-editor .source-keyword { color: var(--source-heading); }
+#source-editor .source-comment { color: var(--source-comment); font-style: italic; }
+#source-editor .source-fenced-line { background: var(--source-fence); }
+#source-editor .cm-gutters { background: transparent; color: var(--muted); border: 0; }

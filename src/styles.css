@@ -1,0 +1,19 @@
+/* App stylesheet (CLAUDE.md §4).
+ *
+ * This file was 730 lines doing five jobs — palettes, layout, components, prose,
+ * and dialogs — which made every visual change a search across the whole thing.
+ * It is now the entry point only; the layers below own the actual rules.
+ *
+ *   tokens.css   colour, space, size, motion, type — the only place values are
+ *                decided, so no component invents one
+ *   chrome.css   everything around the writing surface
+ *   editor.css   the writing surface itself
+ *
+ * Import order is load-bearing: tokens must resolve before the layers that
+ * consume them, and editor.css intentionally follows chrome.css so prose rules
+ * win where the two could overlap.
+ */
+
+@import "./styles/tokens.css";
+@import "./styles/chrome.css";
+@import "./styles/editor.css";

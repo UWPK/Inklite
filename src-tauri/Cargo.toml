@@ -1,0 +1,88 @@
+[workspace]
+# Unit-testable cores kept out of the app crate so their tests run without the
+# webview: atomic saves (§3.1), the folder scanner (§5), and the comrak-based
+# markdown→HTML / markdown→RTF renderers for export (§7).
+members = [
+    "crates/fsatomic",
+    "crates/vaultscan",
+    "crates/mdhtml",
+    "crates/mdrtf",
+    "crates/imgasset",
+    "crates/trashbin",
+    "crates/snapshots",
+    "crates/mergemd",
+    "crates/fileops",
+]
+# Vendored, security-patched glib (see [patch.crates-io] below). Excluded so it
+# is never a workspace member — we don't fmt/clippy/test upstream third-party code.
+exclude = ["third-party/glib"]
+
+[package]
+name = "inklite"
+version = "1.0.0"
+description = "Inklite - a lightweight Markdown editor"
+authors = ["Toril contributors"]
+edition = "2024"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+# Dependency pinning (CLAUDE.md §2): the committed Cargo.lock pins exact
+# versions; the ranges below are upgrade bounds, not what actually builds.
+
+[lib]
+# The `_lib` suffix keeps the lib name distinct from the bin name (a Windows
+# linker constraint). See https://github.com/rust-lang/cargo/issues/8519
+name = "inklite_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+# Forward a second double-click's file path to the running window instead of
+# spawning a duplicate process (file-association open, CLAUDE.md §5). Official
+# Tauri plugin (§2 healthy-dep rule).
+tauri-plugin-single-instance = "2"
+# Remember the window's size, position and maximized state across launches.
+# Official Tauri plugin (§2). Purely presentational — it persists to its own
+# file in the app config dir and touches nothing in the vault.
+tauri-plugin-window-state = "2"
+# Hand a link to the OS browser. Official Tauri plugin (§2). **Which** links are
+# handed over is decided in `src/links.ts`, not here — an opened `.md` is
+# untrusted (§3.3), so only http/https/mailto ever reach this.
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+percent-encoding = "2"
+base64 = "0.22"
+quick-xml = "0.39"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp"] }
+reqwest = { version = "0.13", default-features = false, features = ["json"] }
+notify = "8"
+fsatomic = { path = "crates/fsatomic" }
+vaultscan = { path = "crates/vaultscan" }
+mdhtml = { path = "crates/mdhtml" }
+mdrtf = { path = "crates/mdrtf" }
+imgasset = { path = "crates/imgasset" }
+trashbin = { path = "crates/trashbin" }
+snapshots = { path = "crates/snapshots" }
+mergemd = { path = "crates/mergemd" }
+fileops = { path = "crates/fileops" }
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39.1"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dwm"] }
+
+# Security patch for glib (Linux/gtk3 transitive dep via Tauri).
+# GHSA-wrw7-89jp-8q8g: VariantStrIter::impl_get passed a NULL out-pointer as
+# `&p` instead of `&mut p` — unsound, and dropped under optimization, causing
+# NULL-deref crashes. Fixed upstream only in glib 0.20.0, which is incompatible
+# with the frozen gtk3-rs 0.18 stack Tauri requires; no 0.18.x backport exists.
+# So we vendor glib 0.18.5 with the one-line fix applied (see
+# third-party/glib/src/variant_iter.rs). Remove this patch once Tauri moves off
+# the gtk3 stack and a non-vulnerable glib is available transitively.
+[patch.crates-io]
+glib = { path = "third-party/glib" }

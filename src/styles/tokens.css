@@ -1,0 +1,209 @@
+/* ---- Design tokens ----------------------------------------------------------
+   The single place colour, space, size, motion and type are decided. Everything
+   in chrome.css and editor.css consumes these; no component invents a value.
+
+   Colours follow BRAND.md ("Deep Sea", sampled from the app icon) rather than a
+   palette invented here — BRAND.md is the stated source of truth for every Toril
+   surface, and the app was the one surface not following it.
+
+   Theme resolution is unchanged (§6): `theme.ts` resolves "system" to a concrete
+   light/dark value and writes `html[data-theme]`, so an explicit choice fully
+   overrides the OS. Light is the default on :root; the media query is a no-flash
+   fallback for the instant before theme.ts runs.
+---------------------------------------------------------------------------- */
+
+:root {
+  /* -- Brand ---------------------------------------------------------------- */
+  --brand-teal: #08626a;
+  --brand-blue: #0575c9;
+  --brand-azure: #0a92cc;
+  --brand-cyan: #39f9fe;
+  --brand-gold: #e8a33d;
+  --brand-gold-bright: #f6b53f;
+
+  /* -- Surfaces (light) ----------------------------------------------------- */
+  /* Semantic rather than literal: the editor is the *paper*, chrome is the desk
+     it sits on. Which of the two is lighter flips between themes, so naming them
+     by role keeps every consumer rule identical in both. */
+  --editor-bg: #ffffff;
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23787e89' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --chrome-bg: #f7f7f8;
+  --chrome-raised: #ffffff;
+  --chrome-sunken: #efeff0;
+
+  --fg: #1f2328;
+  --muted: #59636e;
+  --dim: #85858d;
+  --border: #e8e8eb;
+  --border-strong: #d2d2d7;
+
+  /* Interaction. Hover and selection are deliberately different weights — they
+     shared a colour before this pass, which made the pointer indistinguishable
+     from the selection. */
+  --hover-bg: #ededf0;
+  --active-bg: #e4e7f2;
+  --active-fg: #242428;
+  --accent: var(--brand-blue);
+  --accent-quiet: #4a9bd8;
+  /* Gold reads as "the user's attention is here" and appears nowhere else, so a
+     focus ring is never confusable with a selection or a hover. */
+  --focus-ring: var(--brand-gold);
+
+  --code-bg: #f4f4f5;
+  --table-stripe: #f7f7f8;
+
+  --warn-bg: #fdf3d9;
+  --warn-fg: #5a4413;
+  --warn-border: #e3c876;
+  --success: #1fa463;
+  --danger: #d6494b;
+
+  --shadow-panel: 0 4px 16px rgb(6 48 59 / 12%);
+  --shadow-dialog: 0 10px 30px rgb(6 48 59 / 22%);
+
+  /* -- Type ----------------------------------------------------------------- */
+  --font-ui: var(--app-ui-font-prefix, ) "Segoe UI Variable", "Segoe UI", "HarmonyOS Sans SC", "MiSans", "PingFang SC",
+    "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-prose: Inter, "HarmonyOS Sans SC", "Noto Sans SC", "PingFang SC",
+    "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, ui-monospace, monospace;
+
+  --text-xs: 0.72rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-base: 1rem;
+
+  /* -- Space & shape -------------------------------------------------------- */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 10px;
+
+  /* -- Hit targets ---------------------------------------------------------- */
+  /* One token, one override — touch adaptation is not a per-component decision. */
+  --target: 28px;
+  --target-sm: 24px;
+
+  /* -- Motion --------------------------------------------------------------- */
+  --dur-fast: 140ms;
+  --dur-base: 180ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* -- Layering ------------------------------------------------------------- */
+  --z-panel: 10;
+  --z-bubble: 20;
+  --z-dialog: 40;
+
+  font-family: var(--font-ui);
+  font-size: 16px;
+  color: var(--fg);
+  background-color: var(--editor-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-size: var(--text-md);
+  line-height: 1.6;
+}
+
+/* ---- Dark ---------------------------------------------------------------- */
+html[data-theme="dark"],
+html:not([data-theme]) {
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* Only the tokens that differ are redeclared, so a new token added above cannot
+   be silently missing in dark. */
+html[data-theme="dark"] {
+  --editor-bg: #18181b;
+  --chrome-bg: #131316;
+  --chrome-raised: #26262b;
+  --chrome-sunken: #202024;
+
+  --fg: #ededf0;
+  --muted: #aaaab3;
+  --dim: #80808a;
+  --border: #303036;
+  --border-strong: #45454e;
+
+  --hover-bg: #26262b;
+  --active-bg: #343442;
+  --active-fg: #ededf0;
+  --accent: var(--brand-azure);
+  --accent-quiet: #6fd0ef;
+
+  --code-bg: #252529;
+  --table-stripe: #202023;
+
+  --warn-bg: #4a3a1a;
+  --warn-fg: #f4e2be;
+  --warn-border: #6b5424;
+
+  --shadow-panel: 0 4px 16px rgb(0 0 0 / 40%);
+  --shadow-dialog: 0 10px 30px rgb(0 0 0 / 55%);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    --editor-bg: #18181b;
+    --chrome-bg: #131316;
+    --chrome-raised: #26262b;
+    --chrome-sunken: #202024;
+
+    --fg: #ededf0;
+    --muted: #aaaab3;
+    --dim: #80808a;
+    --border: #303036;
+    --border-strong: #45454e;
+
+    --hover-bg: #26262b;
+    --active-bg: #343442;
+    --active-fg: #ededf0;
+    --accent: var(--brand-azure);
+    --accent-quiet: #6fd0ef;
+
+    --code-bg: #252529;
+    --table-stripe: #202023;
+
+    --warn-bg: #4a3a1a;
+    --warn-fg: #f4e2be;
+    --warn-border: #6b5424;
+
+    --shadow-panel: 0 4px 16px rgb(0 0 0 / 40%);
+    --shadow-dialog: 0 10px 30px rgb(0 0 0 / 55%);
+  }
+}
+
+/* ---- Touch --------------------------------------------------------------- */
+/* `pointer: coarse` is the *primary* pointer, not `any-pointer`. A Surface Pro
+   with its keyboard attached reports a coarse pointer as available while the
+   primary input stays precise — keying on the primary keeps the docked
+   experience dense and expands targets only in tablet mode. */
+@media (pointer: coarse) {
+  :root {
+    --target: 40px;
+    --target-sm: 36px;
+  }
+}
+
+/* ---- Reduced motion ------------------------------------------------------ */
+/* One override rather than per-rule guards: any transition added later inherits
+   the accommodation automatically instead of having to remember it. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+  }
+}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="zc-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f1efe9"/>
+    </linearGradient>
+    <linearGradient id="zc-bar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#zc-bg)" stroke="#e2dfd7" stroke-width="2.5"/>
+  <g stroke="#24292f" stroke-width="8.5" stroke-linecap="round">
+    <line x1="42" y1="40" x2="36" y2="88"/>
+    <line x1="65" y1="40" x2="59" y2="88"/>
+    <line x1="27" y1="54" x2="74" y2="54"/>
+    <line x1="25" y1="74" x2="72" y2="74"/>
+  </g>
+  <rect x="88" y="34" width="9.5" height="60" rx="4.75" fill="url(#zc-bar)"/>
+</svg>
