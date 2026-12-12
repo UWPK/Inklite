@@ -106,17 +106,17 @@ export function protectedLines(text: string): Set<number> {
   if (fence) for (let i = fence.from; i < lines.length; i++) protectedLine.add(i);
   // Bracket display math is likewise invisible to the Markdown syntax tree.
   // Only a closed block protects its contents; prose and escaped delimiters do not.
-  let bracketOpening: number | undefined;
+  let bracketOpening: { line: number; closing: string } | undefined;
   for (let i = 0; i < lines.length; i++) {
     if (protectedLine.has(i)) continue;
     const value = lines[i].text;
     if (bracketOpening === undefined) {
-      const opener = /^\s*(?:(?:>\s*)|(?:[-+*]\s+)|(?:\d+[.)]\s+))*\\\[(.*)$/.exec(value);
+      const opener = /^\s*(?:(?:>\s*)|(?:[-+*]\s+)|(?:\d+[.)]\s+))*(\\{1,2})\[(.*)$/.exec(value);
       if (!opener) continue;
-      if (/(?<!\\)\\\][\t ]*$/.test(opener[1])) protectedLine.add(i);
-      else bracketOpening = i;
-    } else if (/(?<!\\)\\\][\t ]*$/.test(value)) {
-      for (let n = bracketOpening; n <= i; n++) protectedLine.add(n);
+      bracketOpening = { line: i, closing: opener[1] + "]" };
+    }
+    if (/\\+\][\t ]*$/.exec(value)?.[0].trimEnd() === bracketOpening.closing) {
+      for (let n = bracketOpening.line; n <= i; n++) protectedLine.add(n);
       bracketOpening = undefined;
     }
   }

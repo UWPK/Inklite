@@ -63,14 +63,20 @@
 
 ### 下载安装（Windows x64）
 
-前往 [Releases](https://github.com/UWPK/Inklite/releases) 页面下载最新 **v1.0** 版本：
+前往 [Releases](https://github.com/UWPK/Inklite/releases) 页面下载最新 **v1.1** 版本：
 
 | 版本 | 文件名 | 说明 |
 | :--- | :--- | :--- |
-| **安装版（推荐）** | `Inklite-v1.0-Windows-x64-Setup.exe` | 当前用户安装，无需管理员权限；系统缺少 WebView2 时自动引导安装 |
-| **免安装便携版** | `Inklite.exe` | 解压即用，需系统具备 Windows WebView2 运行时 |
+| **安装版（推荐）** | `Inklite-v1.1-Windows-x64-Setup.exe` | 当前用户安装，无需管理员权限；系统缺少 WebView2 时自动引导安装 |
+| **免安装便携版** | `Inklite.exe` | 双击运行，需系统具备 Windows WebView2 运行时 |
 
 > 本机配置保存在 `%APPDATA%\com.markdowndesk.app`，壁纸与个人偏好不会随程序文件一同带出。
+
+### v1.1 编辑与引用
+
+- 在编辑菜单或右键菜单选择智能粘贴、粘贴为 Markdown、粘贴为纯文本。Ctrl+V 默认智能粘贴，能从含 TeX 标注的 KaTeX 或 MathML 内容中提取可编辑公式。
+- 支持 `**标签：**正文`、行间公式 `\[x^2\]` 和行内公式 `\(x\)`，兼容聊天工具复制时多出的一层反斜杠。
+- Windows 下按住 Ctrl 单击本地链接。Markdown 文件在 Inklite 中打开，文件夹在资源管理器中打开。代码引用如 `[示例](./src/main.ts:30)` 用 VS Code 定位行号，未检测到 VS Code 时使用记事本打开文件。
 
 ### 常用快捷键速查
 

@@ -41,7 +41,9 @@ export function installEditorContextMenu(root: HTMLElement, options: EditorConte
       item("menu_cut", "剪切", !selected),
       item("menu_copy", "复制", !selected),
       ...(compact ? [item("menu_copy_markdown", "紧凑复制", !selected)] : []),
-      item("menu_paste", "粘贴"),
+      item("menu_paste", "智能粘贴"),
+      item("menu_paste_markdown", "粘贴为 Markdown"),
+      item("menu_paste_plain", "粘贴为纯文本"),
       "separator",
       item("menu_select_all", "全选"),
     ];

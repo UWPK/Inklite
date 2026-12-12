@@ -8,8 +8,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { editorViewCtx } from "@milkdown/kit/core";
 import type { Editor } from "@milkdown/kit/core";
 import { TextSelection } from "@milkdown/kit/prose/state";
+import { pasteEditorText } from "../src/editor/math-paste";
 import { createEditor } from "../src/editor/milkdown";
-import { docToMarkdown } from "../src/editor/serializer";
+import { docToMarkdown, markdownToDoc } from "../src/editor/serializer";
 
 let editor: Editor | null = null;
 
@@ -49,6 +50,16 @@ function caretOnNewLine(ed: Editor): void {
   });
 }
 
+it("lets users explicitly choose literal text or Markdown", async () => {
+  const ed = await mount("");
+  pasteEditorText(ed, "**文字**\n第二行", "plain");
+  expect(document.querySelector("strong")).toBeNull();
+  expect(document.querySelector("#write")?.textContent).toContain("**文字**");
+  markdownToDoc(ed, "");
+  pasteEditorText(ed, "**文字**", "markdown");
+  expect(document.querySelector("strong")?.textContent).toBe("文字");
+});
+
 describe("pasting plain text", () => {
   it("parses markdown instead of inserting the syntax as text", async () => {
     const ed = await mount("Intro\n");
@@ -69,4 +80,45 @@ describe("pasting plain text", () => {
     // Declined by the markdown handler, so ProseMirror's default inserts text.
     expect(paste(ed, { "text/plain": "**not bold**" })).toBe(false);
   });
+});
+
+it("parses Chinese labels in Markdown wrapped by a browser and after saving", async () => {
+  const text = "- **平台：**基于框架\n- **模型**：说明";
+  const ed = await mount("");
+  expect(paste(ed, { "text/plain": text, "text/html": '<meta charset="utf-8"><div class="copy" style="font-weight:400">' + text.replace("\n", "<br>") + "</div>" })).toBe(true);
+  function check() {
+    expect([...document.querySelectorAll("li strong")].map(el => el.textContent)).toEqual(["平台：", "模型"]);
+  }
+  check();
+  markdownToDoc(ed, docToMarkdown(ed));
+  check();
+});
+
+it("recovers escaped drive links and LaTeX copied from chat without parsing code", async () => {
+  const source = [
+    String.raw`\[file (line 3)](/C:/a_b/file.py:3) 和 [目录]\(/D:/a\_b/目录)`,
+    String.raw`\\[ \\|x\\| + \frac{1}{2} \\]`,
+    String.raw`值 \\(x_i\\)`,
+    "`**标签：**文字` 和 `\\\\[ x \\\\]`",
+    String.raw`\*\*原文：\*\*内容`,
+  ].join("\n\n");
+  const ed = await mount(source);
+  function check() {
+    expect([...document.querySelectorAll("a")].map(el => el.getAttribute("href"))).toEqual(["/C:/a_b/file.py:3", "/D:/a_b/目录"]);
+    expect(document.querySelectorAll(".desk-math-block .katex")).toHaveLength(1);
+    expect(document.querySelectorAll(".desk-math-inline .katex")).toHaveLength(1);
+    expect(document.querySelectorAll("strong")).toHaveLength(0);
+  }
+  check();
+  markdownToDoc(ed, docToMarkdown(ed));
+  check();
+});
+
+it("retains bullets omitted by the browser when list labels contain literal Markdown", async () => {
+  const ed = await mount("");
+  expect(paste(ed, {
+    "text/plain": "**甲：**内容\n**乙**：说明",
+    "text/html": "<ul><li>**甲：**内容</li><li>**乙**：说明</li></ul>",
+  })).toBe(true);
+  expect([...document.querySelectorAll("li strong")].map(el => el.textContent)).toEqual(["甲：", "乙"]);
 });

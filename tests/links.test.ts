@@ -10,7 +10,7 @@
 // The cases below are the ones a blocklist gets wrong. They are why the rule is
 // an allowlist.
 import { describe, expect, it } from "vitest";
-import { isExternallyOpenable, linkHrefFrom } from "../src/links";
+import { isExternallyOpenable, linkHrefFrom, localReference } from "../src/links";
 
 describe("isExternallyOpenable", () => {
   it("allows the three schemes a markdown link actually means", () => {
@@ -53,6 +53,15 @@ describe("isExternallyOpenable", () => {
     expect(isExternallyOpenable("./relative/note.md")).toBe(false);
     expect(isExternallyOpenable("//example.com")).toBe(false);
   });
+});
+
+it("resolves Windows citations and relative links without opening network or device URLs", () => {
+  expect(localReference("/D:/source/a%20b.py:30")).toEqual({ path: "D:\\source\\a b.py", line: 30 });
+  expect(localReference("../note.md", "D:\\docs\\a.md")).toEqual({ path: "D:\\note.md", line: null });
+  expect(localReference("file:///D:/src/test.rs#L9")?.line).toBe(9);
+  for (const invalid of ["file://server/a", "//server/x", "javascript:test", "C:/a:b", "%00", "#fragment"]) {
+    expect(localReference(invalid, "D:\\a.md")).toBeNull();
+  }
 });
 
 describe("linkHrefFrom", () => {

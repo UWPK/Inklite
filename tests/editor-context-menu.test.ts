@@ -42,7 +42,7 @@ describe("editor context menu", () => {
     expect(down.defaultPrevented).toBe(true);
     const event = context(selectedText.parentElement!);
     expect(event.defaultPrevented).toBe(true);
-    expect(items().map((item) => item.textContent)).toEqual(["剪切", "复制", "紧凑复制", "粘贴", "全选"]);
+    expect(items().map((item) => item.textContent)).toEqual(["剪切", "复制", "紧凑复制", "智能粘贴", "粘贴为 Markdown", "粘贴为纯文本", "全选"]);
     expect(source.textContent).toBe(before);
     let focusDuringAction: Element | null = null;
     run.mockImplementation(() => { focusDuringAction = document.activeElement; });
@@ -55,7 +55,7 @@ describe("editor context menu", () => {
   it("disables selection-dependent rows for an empty selection", () => {
     state = { selected: false, compact: true };
     rich.focus(); context(rich.querySelector("p")!);
-    expect(items().map((item) => item.disabled)).toEqual([true, true, true, false, false]);
+    expect(items().map((item) => item.disabled)).toEqual([true, true, true, false, false, false, false]);
     items()[0].click(); items()[1].click(); items()[2].click();
     expect(run).not.toHaveBeenCalled();
     items()[3].click(); expect(run).toHaveBeenCalledWith("menu_paste");
@@ -64,8 +64,8 @@ describe("editor context menu", () => {
   it("omits compact copy when the controller reports it unsupported", () => {
     state = { selected: true, compact: false };
     rich.focus(); context(rich.querySelector("p")!);
-    expect(items().map((item) => item.textContent)).toEqual(["剪切", "复制", "粘贴", "全选"]);
-    items()[3].click(); expect(run).toHaveBeenCalledWith("menu_select_all");
+    expect(items().map((item) => item.textContent)).toEqual(["剪切", "复制", "智能粘贴", "粘贴为 Markdown", "粘贴为纯文本", "全选"]);
+    items()[5].click(); expect(run).toHaveBeenCalledWith("menu_select_all");
   });
 
   it("supports Shift+F10, context-menu key and Escape with focus restoration", () => {
@@ -73,12 +73,12 @@ describe("editor context menu", () => {
     const event = new KeyboardEvent("keydown", { key: "F10", shiftKey: true, bubbles: true, cancelable: true });
     source.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
-    expect(items()).toHaveLength(5);
+    expect(items()).toHaveLength(7);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(document.querySelector(".context-menu")).toBeNull();
     expect(document.activeElement).toBe(source);
     source.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true, cancelable: true }));
-    expect(items()).toHaveLength(5);
+    expect(items()).toHaveLength(7);
   });
 
   it("focuses an unfocused editor before opening its menu", () => {

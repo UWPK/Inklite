@@ -484,3 +484,7 @@ export function readSnapshot(path: string, hash: string): Promise<string> {
 export function restoreSnapshot(path: string, hash: string): Promise<void> {
   return invoke<void>("restore_snapshot", { path, hash });
 }
+
+export function openLocalReference(path: string, line: number | null): Promise<boolean> {
+  return invoke<boolean>("open_local_reference", { path, line });
+}

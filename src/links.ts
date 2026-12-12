@@ -63,3 +63,32 @@ export function linkHrefFrom(target: EventTarget | null): string | null {
   }
   return null;
 }
+
+/** Windows file references from AI citations, including /C:/file:42 and #L42. */
+export function localReference(href: string, documentPath?: string | null) {
+  let value: string;
+  try {
+    value = decodeURIComponent(href).replace(/\\/g, "/");
+  } catch {
+    return null;
+  }
+  if (/^file:\/\/\/[a-z]:\//i.test(value)) value = value.slice(8);
+  const location = /(?::|#L)([1-9]\d{0,8})$/i.exec(value);
+  if (location) value = value.slice(0, location.index);
+  if (!value || /[\x00-\x1f?#<>|"*]/.test(value)) return null;
+  if (/^\/?[a-z]:\//i.test(value)) {
+    value = value.replace(/^\//, "");
+  } else {
+    if (!documentPath || value.startsWith("/") || value.includes(":")) return null;
+    const base = documentPath.replace(/\\/g, "/");
+    value = base.slice(0, base.lastIndexOf("/") + 1) + value;
+  }
+  if (!/^[a-z]:\/[^:]*$/i.test(value)) return null;
+  const parts: string[] = [];
+  for (const part of value.slice(3).split("/")) {
+    if (part === "..") parts.pop();
+    else if (part && part !== ".") parts.push(part);
+  }
+  const path = value.slice(0, 2) + "\\" + parts.join("\\");
+  return { path, line: location ? Number(location[1]) : null };
+}

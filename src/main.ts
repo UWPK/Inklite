@@ -76,6 +76,7 @@ import {
   onWorkspaceChange,
   openFile,
   openExternal,
+  openLocalReference,
   openFolder,
   pickFileToOpen,
   pickFolder,
@@ -101,7 +102,8 @@ import {
 } from "./ipc";
 import { ActionDispatcher, type ActionSource } from "./actions";
 import { AutosaveScheduler, type RecoveryEntry, selectDirtySaved, snapshotDirty } from "./autosave";
-import { isExternallyOpenable, linkHrefFrom } from "./links";
+import { pasteEditorText } from "./editor/math-paste";
+import { isExternallyOpenable, linkHrefFrom, localReference } from "./links";
 import { isAtOrUnder, selectOpenable } from "./paths";
 import {
   blocksWrite,
@@ -1439,10 +1441,8 @@ async function openRecent(index: number): Promise<void> {
  * click has to remain "put the caret here", or a link becomes a place you
  * cannot edit.
  *
- * Whether a href may leave the app is decided by `links.ts`, which allows only
- * http/https/mailto — an opened `.md` is untrusted (§3.3) and the OS shell acts
- * on much more than web addresses. A refused link is reported rather than
- * silently ignored, so "nothing happened" is never the whole story.
+ * Web links use the protocol allowlist. Local references go to the document
+ * manager or a dedicated viewer, never to the URL opener.
  */
 function installLinkOpener(root: HTMLElement): void {
   root.addEventListener("click", (e) => {
@@ -1451,7 +1451,16 @@ function installLinkOpener(root: HTMLElement): void {
     if (!href) return;
     e.preventDefault();
     if (!isExternallyOpenable(href)) {
-      setStatus(`仅支持打开网页链接：${href.slice(0, 60)}`);
+      const ref = localReference(href, tabs.active()?.path);
+      if (!ref) {
+        setStatus("无法识别链接或当前文档尚未保存。");
+      } else if (!ref.line && /\.(md|markdown)$/i.test(ref.path)) {
+        void openPathOrReport(ref.path);
+      } else {
+        void openLocalReference(ref.path, ref.line).then(located => {
+          if (!located) setStatus("已用记事本打开，安装 VS Code 可直接定位行号。");
+        }).catch((err: unknown) => setStatus(`无法打开本地引用：${String(err)}`));
+      }
       return;
     }
     void openExternal(href).catch((err: unknown) => setStatus(`无法打开链接：${String(err)}`));
@@ -1488,9 +1497,9 @@ function installLinkTip(root: HTMLElement): void {
     if (!href || !anchor) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
-      tip.textContent = isExternallyOpenable(href)
+      tip.textContent = isExternallyOpenable(href) || localReference(href, tabs.active()?.path)
         ? `${href}（按住 ${modifier} 并单击打开）`
-        : `${href}（仅支持打开网页链接）`;
+        : `${href}（无法打开此链接）`;
       tip.hidden = false;
       const box = anchor.getBoundingClientRect();
       const left = Math.min(box.left, window.innerWidth - tip.offsetWidth - 8);
@@ -2693,7 +2702,7 @@ async function refreshThemes(announce = true): Promise<void> {
  * — go through here, so an action exists in exactly one place regardless of how
  * the user reached it.
  */
-async function editClipboard(action: "cut" | "copy" | "paste" | "selectAll"): Promise<void> {
+async function editClipboard(action: "cut" | "copy" | "paste" | "selectAll", mode: "smart" | "markdown" | "plain" = "smart"): Promise<void> {
   if (sourceMode && !document.activeElement?.matches("input, textarea")) {
     if (action === "selectAll") {
       sourceMode.selectAll();
@@ -2716,6 +2725,15 @@ async function editClipboard(action: "cut" | "copy" | "paste" | "selectAll"): Pr
   const target = document.activeElement;
   if (!target) return;
   try {
+    if (mode !== "smart") {
+      const tab = tabs.active();
+      const text = await navigator.clipboard.readText();
+      if (!text || document.activeElement !== target || tab !== tabs.active()) return;
+      if (target.matches("textarea,input")) document.execCommand("insertText", false, text);
+      else if (sourceMode) sourceMode.insert(text);
+      else pasteEditorText(editor, text, mode);
+      return;
+    }
     const transfer = new DataTransfer();
     try {
       for (const entry of await navigator.clipboard.read()) {
@@ -2771,6 +2789,8 @@ const ACTIONS: Record<string, () => void> = {
   menu_source_remove_spaces: () => sourceMode?.tidy("unspace"),
   menu_source_remove_blanks: () => sourceMode?.tidy("blank"),
   menu_paste: () => void editClipboard("paste"),
+  menu_paste_markdown: () => void editClipboard("paste", "markdown"),
+  menu_paste_plain: () => void editClipboard("paste", "plain"),
   menu_select_all: () => void editClipboard("selectAll"),
   menu_open: () => void doOpenFile(),
   menu_quick_open: () => quickOpen?.(),

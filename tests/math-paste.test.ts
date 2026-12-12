@@ -76,7 +76,7 @@ it("preserves styled multi-paragraph content and unmatched clipboard text", asyn
   paste(ed, "$$x$$", '<span class="math">$$y$$</span>');
   expect(blocks(ed)).toEqual([]);
 });
-it("extracts only isolated display MathML annotations", async () => {
+it("recovers standalone and mixed display and inline MathML annotations", async () => {
   const ed = await mount();
   const mathml = '<math display="block"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x^2</annotation></semantics></math>';
   expect(paste(ed, "x²", `<div class="formula">${mathml}</div>`)).toBe(true);
@@ -86,10 +86,13 @@ it("extracts only isolated display MathML annotations", async () => {
   expect(paste(ed, "x²", katex)).toBe(true);
   expect(blocks(ed)).toEqual(["x^2"]);
   markdownToDoc(ed, "");
-  paste(ed, "before x²", `<div>before ${mathml}</div>`);
-  expect(blocks(ed)).toEqual([]);
+  paste(ed, "before x² after", `<p><strong>before</strong></p>${mathml}<p><a href="https://example.org">after</a></p>`);
+  expect(blocks(ed)).toEqual(["x^2"]);
+  expect(document.querySelector("strong")?.textContent).toBe("before");
+  expect(document.querySelector("a")?.textContent).toBe("after");
   markdownToDoc(ed, "");
-  paste(ed, "x²", mathml.replace(' display="block"', ''));
+  paste(ed, "a x² b", "<p>a " + mathml.replace(' display="block"', '') + " b</p>");
+  expect(document.querySelectorAll(".desk-math-inline .katex")).toHaveLength(1);
   expect(blocks(ed)).toEqual([]);
 });
 

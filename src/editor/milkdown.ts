@@ -11,6 +11,7 @@ import "@milkdown/kit/prose/gapcursor/style/gapcursor.css";
 import { EditorState, Plugin, PluginKey, TextSelection, type Selection } from "@milkdown/kit/prose/state";
 import type { EditorView } from "@milkdown/kit/prose/view";
 import { emoji } from "./emoji";
+import { markdownCompat } from "./markdown-compat";
 import { math } from "./math";
 import { displayDollarMath, mathPaste } from "./math-paste";
 import { tableBreaks, tableColumnResize, tableInteractions } from "./table";
@@ -175,6 +176,7 @@ export function createEditor(options: CreateEditorOptions): Promise<Editor> {
       .use(codeBlocks)
       .use(math)
       .use(displayDollarMath)
+      .use(markdownCompat)
       .use(mathPaste)
       .use(emoji)
       .use(htmlConstructs)

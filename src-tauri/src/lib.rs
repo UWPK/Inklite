@@ -94,6 +94,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             window_reveal::show_ready_window,
             commands::files::open_file,
+            commands::reference::open_local_reference,
             commands::files::save_file,
             commands::workspace::open_folder,
             commands::workspace::watch_folder,

@@ -1,5 +1,5 @@
-import { parserCtx } from "@milkdown/kit/core";
-import { Slice } from "@milkdown/kit/prose/model";
+import { editorViewCtx, parserCtx, type Editor } from "@milkdown/kit/core";
+import { DOMParser as ProseParser, Fragment, Slice } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { $prose, $remark } from "@milkdown/kit/utils";
 import type { Node } from "@milkdown/kit/transformer";
@@ -21,34 +21,70 @@ export const displayDollarMath = $remark("deskDisplayDollarMath", () => () => (t
   visit(tree);
 });
 
-function displayAnnotation(fragment: DocumentFragment): string | null {
-  if (fragment.querySelector("table, img, pre, code, script, style, iframe")) return null;
-  const displays = [...fragment.querySelectorAll(".katex-display, math[display='block']")];
-  const display = displays.find((element) => !displays.some((other) => other !== element && other.contains(element)));
-  if (!display || displays.some((element) => element !== display && !display.contains(element))) return null;
-  if (display.classList.contains("katex-display")) {
-    const child = display.firstElementChild;
-    if (display.children.length !== 1 || !child?.classList.contains("katex")) return null;
-    if ([...display.childNodes].some((node) => node !== child && (node.nodeType !== 3 || !!node.textContent?.trim()))) return null;
-    if ([...child.children].some((node) => !node.classList.contains("katex-mathml") && !node.classList.contains("katex-html"))) return null;
-    if ([...child.childNodes].some((node) => node.nodeType === 3 && !!node.textContent?.trim())) return null;
+// Convert only the formula subtree. Keep the surrounding paragraphs, marks
+// and links in the same ProseMirror HTML parse as an ordinary rich paste.
+function restoreEquations(fragment: DocumentFragment): boolean {
+  let changed = false;
+  for (const annotation of fragment.querySelectorAll('math annotation[encoding="application/x-tex"]')) {
+    if (!fragment.contains(annotation) || annotation.closest("pre,code,script,style") || annotation.children.length) continue;
+    const math = annotation.closest("math")!;
+    const katex = math.closest(".katex");
+    const display = katex?.closest(".katex-display");
+    const root = display ?? katex ?? math;
+    const tex = annotation.textContent?.trim();
+    if (!tex || /^\s*\$\$\s*$/m.test(tex) || root.querySelectorAll("annotation").length !== 1) continue;
+    if (display && (display.children.length !== 1 || display.firstElementChild !== katex)) continue;
+    if (katex && [...katex.children].some(el => !el.matches(".katex-html,.katex-mathml"))) continue;
+    const block = display || math.getAttribute("display") === "block";
+    const node = document.createElement(block ? "div" : "span");
+    node.setAttribute("data-math", tex);
+    root.replaceWith(node);
+    changed = true;
   }
-  let current: globalThis.Node = display;
-  while (current.parentNode && current.parentNode !== fragment) {
-    const parent = current.parentNode;
-    if (!(parent instanceof HTMLElement) || !["DIV", "P", "SPAN"].includes(parent.tagName)) return null;
-    if ([...parent.childNodes].some((sibling) => sibling !== current && (sibling.nodeType !== 3 || !!sibling.textContent?.trim()))) return null;
-    current = parent;
-  }
-  if (current.parentNode !== fragment || [...fragment.childNodes].some((sibling) => sibling !== current && (sibling.nodeType !== 3 || !!sibling.textContent?.trim()))) return null;
-  const annotations = display.querySelectorAll('annotation[encoding="application/x-tex"]');
-  if (annotations.length !== 1 || annotations[0].children.length) return null;
-  const tex = annotations[0].textContent?.trim();
-  if (!tex || /^\s*\$\$\s*$/m.test(tex)) return null;
-  return tex;
+  return changed;
 }
 
-// Preserve rich clipboard content unless the complete selection is a formula.
+function isTextWrapper(el: HTMLElement): boolean {
+  const { fontWeight, fontStyle, textDecoration } = el.style;
+  return !el.hasAttribute("data-pm-slice")
+    && !/bold|[6-9]00/.test(fontWeight)
+    && !/italic|oblique/.test(fontStyle)
+    && !/underline|line-through/.test(textDecoration);
+}
+
+// Some browsers omit the bullet from text/plain when copying a rendered list.
+// Only reconstruct a flat list whose entire text matches the clipboard.
+function markdownList(fragment: DocumentFragment, text: string): string | null {
+  if (!text.includes("**") || fragment.querySelectorAll("ul, ol").length !== 1) return null;
+  const list = fragment.querySelector("ul");
+  if (!list || list.querySelector("br") || !list.children.length) return null;
+  const items = [...list.children];
+  if (!items.every(item => item.tagName === "LI")) return null;
+  const labels = items.map(item => item.textContent?.trim() ?? "");
+  if (!labels.every(label => /^\*\*[^*\n]+\*\*/.test(label))) return null;
+  const joined = labels.join("").replace(/\s/g, "");
+  if (joined !== fragment.textContent?.replace(/\s/g, "")) return null;
+  if (joined !== text.replace(/^[ \t]*[-*+•][ \t]+/gm, "").replace(/\s/g, "")) return null;
+  return labels.map(label => "- " + label).join("\n");
+}
+
+export function pasteEditorText(editor: Editor, text: string, mode: "markdown" | "plain"): void {
+  editor.action(ctx => {
+    const view = ctx.get(editorViewCtx);
+    const { state } = view;
+    const normalized = text.replace(/\r\n?/g, "\n");
+    if (state.selection.$from.parent.type.spec.code) {
+      view.dispatch(state.tr.insertText(normalized).scrollIntoView());
+      return;
+    }
+    const content = mode === "markdown"
+      ? ctx.get(parserCtx)(normalized).content
+      : Fragment.fromArray(normalized.split("\n").map(line =>
+        state.schema.nodes.paragraph.create(null, line ? state.schema.text(line) : null)));
+    view.dispatch(state.tr.replaceSelection(Slice.maxOpen(content)).scrollIntoView());
+  });
+}
+
 export const mathPaste = $prose((ctx) => new Plugin({
   key: new PluginKey("desk-math-html-paste"),
   props: {
@@ -59,22 +95,31 @@ export const mathPaste = $prose((ctx) => new Plugin({
       if (!html || event.clipboardData.getData("vscode-editor-data")) return false;
       const template = document.createElement("template");
       template.innerHTML = html;
-      const elements = [...template.content.querySelectorAll("*")];
+      if (restoreEquations(template.content)) {
+        const slice = ProseParser.fromSchema(view.state.schema).parseSlice(template.content);
+        view.dispatch(view.state.tr.replaceSelection(slice).scrollIntoView());
+        return true;
+      }
+      const elements = [...template.content.querySelectorAll<HTMLElement>("*:not(meta)")];
       const simple = elements.every((el) => ["DIV", "P", "BR", "SPAN"].includes(el.tagName));
+      const list = !simple && elements.every(el => ["DIV", "P", "SPAN", "UL", "LI"].includes(el.tagName) && isTextWrapper(el))
+        ? markdownList(template.content, text) : null;
       const sameText = (template.content.textContent ?? "").replace(/\s/g, "") === text.replace(/\s/g, "");
-      const plain = simple && sameText && text ? ctx.get(parserCtx)(text) : null;
+      // A browser may wrap Markdown source in a styled text container.
+      // Keep semantic HTML and ProseMirror's internal clipboard on the rich path.
+      const markdown = /(?:^|\n)\s*(?:[-+*]|\d+[.)])\s+\S|\*\*[^*\n]+\*\*|\[[^[\]\n]+\]\\?\(|\\{1,2}[\[(]/.test(text);
+      const wrapper = !!list || (simple && markdown && elements.every(isTextWrapper));
+      const source = list ?? (simple && sameText ? text : "");
+      const plain = source ? ctx.get(parserCtx)(source) : null;
       const onlyFormula = plain?.childCount === 1 && plain.firstChild?.type.name === "block_math";
       const simpleUnstyled = simple && elements.every((el) => el.attributes.length === 0);
-      let parsed = onlyFormula || simpleUnstyled ? plain : null;
-      if (!parsed) {
-        const tex = displayAnnotation(template.content);
-        if (!tex) return false;
-        parsed = ctx.get(parserCtx)(`$$\n${tex}\n$$`);
-        if (parsed?.childCount !== 1 || parsed.firstChild?.type.name !== "block_math" || parsed.firstChild.attrs.value !== tex) return false;
+      const parsed = wrapper || onlyFormula || simpleUnstyled ? plain : null;
+      if (!parsed) return false;
+      if (!wrapper) {
+        let hasBlockMath = false;
+        parsed.descendants((node) => { if (node.type.name === "block_math") hasBlockMath = true; });
+        if (!hasBlockMath) return false;
       }
-      let hasBlockMath = false;
-      parsed.descendants((node) => { if (node.type.name === "block_math") hasBlockMath = true; });
-      if (!hasBlockMath) return false;
       view.dispatch(view.state.tr.replaceSelection(Slice.maxOpen(parsed.content)).scrollIntoView());
       return true;
     },

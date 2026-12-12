@@ -7,6 +7,7 @@ pub mod images;
 pub mod pandoc;
 pub mod print_pdf;
 pub mod recovery;
+pub mod reference;
 pub mod snapshots;
 pub mod svg;
 pub mod sync;

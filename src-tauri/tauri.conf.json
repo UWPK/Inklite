@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Inklite",
   "mainBinaryName": "Inklite",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "identifier": "com.markdowndesk.app",
   "build": {
     "beforeDevCommand": "corepack pnpm dev",

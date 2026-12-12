@@ -25,6 +25,9 @@ function delimitedMath(kind: "inline" | "brackets" | "dollars"): Construct {
 
   const tokenize: Tokenizer = function (effects, ok, nok) {
     const context = this;
+    let doubled = false;
+    let letters = 0;
+    let hasMathSymbol = false;
     let hasContent = false;
     let openingLineHasContent = false;
     let lineHasContent = false;
@@ -39,6 +42,11 @@ function delimitedMath(kind: "inline" | "brackets" | "dollars"): Construct {
     }
 
     function secondOpeningCharacter(code: Code): State | undefined {
+      if (!dollars && !doubled && code === 92) {
+        doubled = true;
+        effects.consume(code);
+        return secondOpeningCharacter;
+      }
       if (code !== opening) return nok(code);
       effects.consume(code);
       return dollars ? startDollarContent : content;
@@ -71,6 +79,10 @@ function delimitedMath(kind: "inline" | "brackets" | "dollars"): Construct {
       if (dollars && code === 36) {
         effects.consume(code);
         return afterDollar;
+      }
+      if (doubled && !display) {
+        if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) letters++;
+        else hasMathSymbol = true;
       }
       if (code !== 32 && code !== -2 && code !== -1) markContent();
       effects.consume(code);
@@ -112,9 +124,30 @@ function delimitedMath(kind: "inline" | "brackets" | "dollars"): Construct {
         }
         return content(code);
       }
+      if (doubled) {
+        if (code === 92) {
+          effects.consume(code);
+          return afterDoubleBackslash;
+        }
+        if (code === closing) return nok(code);
+        hasMathSymbol = true;
+        markContent();
+        return content(code);
+      }
+      return afterDelimiter(code);
+    }
+
+    function afterDoubleBackslash(code: Code): State | undefined {
+      if (code === closing || code === opening) return afterDelimiter(code);
+      markContent();
+      return content(code);
+    }
+
+    function afterDelimiter(code: Code): State | undefined {
       if (code === opening) return nok(code);
       if (code === closing) {
-        if (!hasContent) return nok(code);
+        // Preserve deliberately escaped prose such as double-slash (literal).
+        if (!hasContent || (!hasMathSymbol && letters > 1)) return nok(code);
         effects.consume(code);
         if (display) return endOfBlock;
         effects.exit("latexMathLine");
@@ -153,10 +186,17 @@ function enterMath(display: boolean, brackets = true): Handle {
   };
 }
 
+function bracketContent(raw: string): string {
+  if (!raw.startsWith("\\\\")) return raw.slice(2, -2);
+  // Chat Markdown can double both delimiters and the paired TeX norm bars.
+  return raw.slice(3, -3).replace(/\\\\\|(.+?)\\\\\|/g, "\\|$1\\|");
+}
+
 const exitMath: Handle = function (token) {
   const node = this.stack[this.stack.length - 1];
   if (node.type === "math" || node.type === "inlineMath") {
-    node.value = this.sliceSerialize(token).trimEnd().slice(2, -2).trim();
+    const raw = this.sliceSerialize(token).trimEnd();
+    node.value = bracketContent(raw).trim();
   }
   this.exit(token);
 };
@@ -189,7 +229,7 @@ export function bracketMathForPandoc(markdown: string, tree: Node): string {
       const raw = markdown.slice(start, end);
       const trimmed = raw.trimEnd();
       const fence = node.type === "math" ? "$$" : "$";
-      let value = trimmed.slice(2, -2);
+      let value = bracketContent(trimmed);
       if (node.type === "math") {
         // Pandoc ends a math block at a blank line. A TeX comment preserves
         // the line layout and the list/quote prefixes without ending the block.
