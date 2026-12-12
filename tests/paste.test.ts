@@ -60,6 +60,15 @@ it("lets users explicitly choose literal text or Markdown", async () => {
   expect(document.querySelector("strong")?.textContent).toBe("文字");
 });
 
+it("keeps repeated literal labels plain after saving a formatted copy next to them", async () => {
+  const ed = await mount("");
+  pasteEditorText(ed, "**标题：**正文", "markdown");
+  pasteEditorText(ed, "**标题：**正文", "plain");
+  markdownToDoc(ed, docToMarkdown(ed));
+  expect(document.querySelectorAll("strong")).toHaveLength(1);
+  expect(document.querySelector("#write")?.textContent).toContain("标题：正文**标题：**正文");
+});
+
 describe("pasting plain text", () => {
   it("parses markdown instead of inserting the syntax as text", async () => {
     const ed = await mount("Intro\n");

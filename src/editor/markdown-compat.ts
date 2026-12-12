@@ -11,11 +11,24 @@ function recoverText(node: Node, source: string): Node[] {
   const value = node.value;
   if (typeof value !== "string" || (!value.includes("**") && !value.includes("]("))) return [node];
   const raw = source.slice(node.position?.start.offset, node.position?.end.offset);
+  // Match each marker at its own position. The same label can appear both
+  // formatted and as literal text in a single Markdown text node.
+  const escapedStars = new Set<number>();
+  if (raw.includes("\\*")) {
+    let removed = 0;
+    const decoded = raw.replace(/\\([!-/:-@[-`{-~])/g, (_pair, char: string, offset: number) => {
+      if (char === "*") escapedStars.add(offset - removed);
+      removed++;
+      return char;
+    });
+    if (decoded !== value) return [node];
+  }
   const parts: Node[] = [];
   let cursor = 0;
   for (const match of value.matchAll(fallback)) {
     const [whole, bold, label, url] = match;
-    if (bold && raw !== value && !raw.includes(whole)) continue;
+    if (bold && (escapedStars.has(match.index) || escapedStars.has(match.index + 1)
+      || escapedStars.has(match.index + whole.length - 2) || escapedStars.has(match.index + whole.length - 1))) continue;
     if (url && !raw.includes("\\[") && !raw.includes("]\\(")) continue;
     if (match.index > cursor) parts.push({ type: "text", value: value.slice(cursor, match.index) });
     const children = [{ type: "text", value: bold || label }];
