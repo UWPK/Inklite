@@ -76,7 +76,7 @@
 
 - 在编辑菜单或右键菜单选择智能粘贴、粘贴为 Markdown、粘贴为纯文本。Ctrl+V 默认智能粘贴，能从含 TeX 标注的 KaTeX 或 MathML 内容中提取可编辑公式。
 - 支持 `**标签：**正文`、行间公式 `\[x^2\]` 和行内公式 `\(x\)`，兼容聊天工具复制时多出的一层反斜杠。
-- Windows 下按住 Ctrl 单击本地链接。Markdown 文件在 Inklite 中打开，文件夹在资源管理器中打开。代码引用如 `[示例](./src/main.ts:30)` 用 VS Code 定位行号，未检测到 VS Code 时使用记事本打开文件。
+- Windows 下按住 Ctrl 单击本地链接。Markdown 文件在 Inklite 中打开，文件夹在资源管理器中打开。代码引用如 `[示例](./src/main.ts:30)` 用 VS Code 定位行号，VS Code 不可用时在 Inklite 只读预览中高亮目标行。
 
 ### 常用快捷键速查
 

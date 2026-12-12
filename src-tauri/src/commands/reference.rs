@@ -1,7 +1,7 @@
 use std::path::Path;
 
 // Only pass paths as arguments to a known viewer. Never execute a document
-// through its file association. Return false when the fallback lacks --goto.
+// through its file association. Return false to preview the text in Inklite.
 #[tauri::command]
 pub async fn open_local_reference(path: String, line: Option<u32>) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || open_reference(Path::new(&path), line))
@@ -55,16 +55,21 @@ fn open_reference(path: &Path, line: Option<u32>) -> Result<bool, String> {
         }
     }
     if let Some(code) = candidates.into_iter().find(|file| file.is_file()) {
-        Command::new(code)
+        if let Ok(mut child) = Command::new(code)
             .arg("--goto")
             .arg(format!("{}:{}", path.display(), line.unwrap_or(1)))
             .spawn()
-            .map_err(|e| e.to_string())?;
-        return Ok(true);
+        {
+            // The launcher exits successfully when handing off to an existing
+            // window. A failed cold start can also exit immediately.
+            for _ in 0..20 {
+                if let Ok(Some(status)) = child.try_wait() {
+                    return Ok(status.success());
+                }
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+            return Ok(true);
+        }
     }
-    Command::new(Path::new(&windows).join("System32/notepad.exe"))
-        .arg(path)
-        .spawn()
-        .map_err(|e| e.to_string())?;
-    Ok(line.is_none())
+    Ok(false)
 }

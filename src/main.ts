@@ -1457,9 +1457,7 @@ function installLinkOpener(root: HTMLElement): void {
       } else if (!ref.line && /\.(md|markdown)$/i.test(ref.path)) {
         void openPathOrReport(ref.path);
       } else {
-        void openLocalReference(ref.path, ref.line).then(located => {
-          if (!located) setStatus("已用记事本打开，安装 VS Code 可直接定位行号。");
-        }).catch((err: unknown) => setStatus(`无法打开本地引用：${String(err)}`));
+        void viewReference(ref.path, ref.line).catch((err: unknown) => setStatus(`无法打开本地引用：${String(err)}`));
       }
       return;
     }
@@ -2304,10 +2302,33 @@ function reparseSource(): void {
   }
 }
 
-function showMessage(title: string, body: string, path?: string): void {
+async function viewReference(path: string, line: number | null): Promise<void> {
+  const tab = tabs.active();
+  if (await openLocalReference(path, line)) return;
+  const { content } = await openFile(path);
+  if (tabs.active() !== tab || document.querySelector("dialog[open]")) return;
+  const lines = content.split(/\r\n?|\n/);
+  const target = Math.min(line ?? 1, lines.length);
+  const first = Math.max(1, target - 10);
+  const last = Math.min(lines.length, target + 10);
+  const title = line && line > lines.length ? `仅有 ${lines.length} 行` : `第 ${target} 行`;
+  const code = document.createElement("code");
+  const highlight = document.createElement("mark");
+  for (let n = first; n <= last; n++) {
+    const text = String(n).padStart(String(last).length) + "  " + lines[n - 1] + "\n";
+    if (n === target) {
+      highlight.textContent = text;
+      code.append(highlight);
+    } else code.append(text);
+  }
+  showMessage(`${basename(path)} · ${title}（只读）`, code);
+  requestAnimationFrame(() => highlight.scrollIntoView({ block: "center" }));
+}
+
+function showMessage(title: string, body: string | HTMLElement, path?: string): void {
   const dialog = document.querySelector<HTMLDialogElement>("#desk-message")!;
   document.querySelector("#desk-message-title")!.textContent = title;
-  document.querySelector("#desk-message-body")!.textContent = body;
+  document.querySelector("#desk-message-body")!.replaceChildren(body);
   for (const [id, reveal] of [["#desk-export-file", false], ["#desk-export-folder", true]] as const) {
     const button = document.querySelector<HTMLButtonElement>(id)!;
     button.hidden = !path;
