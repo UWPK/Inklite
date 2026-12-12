@@ -25,8 +25,8 @@ function withoutDisplayMath(value: string, tree: ReturnType<typeof ensureSyntaxT
     return result.join("/");
   };
   const mask = normalized.replace(
-    /^ *(?:(\\{1,2})\[(?:(?!\\{1,2}[\[\]])[\s\S])+?\1\]|\$\$(?=[^$\r\n]*\r?\n)(?:(?!\$\$)[\s\S])*?\$\$)[\t ]*\r?$/gm,
-    (formula, _slashes, start: number) => {
+    /^ *(?:\\\[(?:(?!\\[\[\]])[\s\S])+?\\\]|\$\$(?=[^$\r\n]*\r?\n)(?:(?!\$\$)[\s\S])*?\$\$)[\t ]*\r?$/gm,
+    (formula, start: number) => {
       const opening = formula.search(/\\\[|\$\$/);
       const closing = Math.max(formula.lastIndexOf("\\]"), formula.lastIndexOf("$$"));
       const first = container(start + opening);
@@ -45,8 +45,8 @@ function formulaText(value: string): string {
 
 function mathInMarkdown(value: string): string {
   return value.replace(
-    /(?<!\\)(?:\$\$([\s\S]*?)\$\$|(\\{1,2})\[([\s\S]*?)\2\]|(\\{1,2})\((.*?)\4\)|(?<!\$)\$(?!\$)([^$\r\n]+?)(?<!\\)\$(?!\$))/g,
-    (_match, block, _displaySlashes, brackets, _slashes, parens, inline) => formulaText(block ?? brackets ?? parens ?? inline ?? ""),
+    /(?<!\\)(?:\$\$([\s\S]*?)\$\$|\\\[([\s\S]*?)\\\]|\\\((.*?)\\\)|(?<!\$)\$(?!\$)([^$\r\n]+?)(?<!\\)\$(?!\$))/g,
+    (_match, block, brackets, parens, inline) => formulaText(block ?? brackets ?? parens ?? inline ?? ""),
   );
 }
 

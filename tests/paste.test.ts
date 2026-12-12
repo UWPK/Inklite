@@ -106,8 +106,8 @@ it("parses Chinese labels in Markdown wrapped by a browser and after saving", as
 it("recovers escaped drive links and LaTeX copied from chat without parsing code", async () => {
   const source = [
     String.raw`\[file (line 3)](/C:/a_b/file.py:3) 和 [目录]\(/D:/a\_b/目录)`,
-    String.raw`\\[ \\|x\\| + \frac{1}{2} \\]`,
-    String.raw`值 \\(x_i\\)`,
+    String.raw`\[ \|x\| + \frac{1}{2} \]`,
+    String.raw`值 \(x_i\)`,
     "`**标签：**文字` 和 `\\\\[ x \\\\]`",
     String.raw`\*\*原文：\*\*内容`,
   ].join("\n\n");

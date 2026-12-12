@@ -2,7 +2,7 @@ import { afterEach, expect, it } from "vitest";
 import { editorViewCtx } from "@milkdown/kit/core";
 import type { Editor } from "@milkdown/kit/core";
 import { createEditor } from "../src/editor/milkdown";
-import { markdownToDoc } from "../src/editor/serializer";
+import { docToMarkdown, markdownToDoc } from "../src/editor/serializer";
 
 let editor: Editor | undefined;
 afterEach(async () => { await editor?.destroy(); editor = undefined; document.body.replaceChildren(); });
@@ -106,4 +106,33 @@ it("preserves an equation and the following item when double dollars start a lis
     expect(formulas).toEqual(["x^2"]);
     expect(doc.textContent).toContain("second");
   });
+});
+
+it("imports chat TeX and references before serialization and keeps code literal", async () => {
+  const ed = await mount();
+  const inline = '<span data-math-source="x_i" data-math-display="false">\\(x_i\\)</span>';
+  const display = '<span data-math-source="a_b + c" data-math-display="true">\\[a_b + c\\]</span>';
+  const link = '<span data-prompt-link-label="file" data-prompt-link-href="/D:/a_b.py:12">[file](/D:/a_b.py:12)</span>';
+  expect(paste(ed, "", '<p>正文' + inline + link + '</p>' + display + '<pre><code>' + inline + '</code></pre>')).toBe(true);
+  for (let pass = 0; pass < 3; pass++) {
+    expect(blocks(ed)).toEqual(["a_b + c"]);
+    expect(document.querySelectorAll(".desk-math-inline")).toHaveLength(1);
+    expect(document.querySelector("a")?.getAttribute("href")).toBe("/D:/a_b.py:12");
+    expect(docToMarkdown(ed)).toContain("\\(x_i\\)");
+    markdownToDoc(ed, docToMarkdown(ed));
+  }
+});
+
+it("imports chat math when only the table is copied", async () => {
+  const ed = await mount();
+  const html = '<table><tr><th>公式</th></tr><tr><td><span data-math-display="false" data-math-source="x_i">\\(x_i\\)</span></td></tr></table>';
+  expect(paste(ed, "", html)).toBe(true);
+  expect(document.querySelectorAll("table .desk-math-inline")).toHaveLength(1);
+});
+
+it("does not promote escaped bracket examples to math", async () => {
+  await mount(String.raw`\\[ a_b \\]
+
+\\(x_i\\)`);
+  expect(document.querySelectorAll(".desk-math")).toHaveLength(0);
 });

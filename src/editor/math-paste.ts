@@ -2,6 +2,7 @@ import { editorViewCtx, parserCtx, type Editor } from "@milkdown/kit/core";
 import { DOMParser as ProseParser, Fragment, Slice } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
 import { $prose, $remark } from "@milkdown/kit/utils";
+import { isExternallyOpenable, localReference } from "../links";
 import type { Node } from "@milkdown/kit/transformer";
 
 // remark-math treats a single-line $$ expression as inline math.
@@ -23,8 +24,32 @@ export const displayDollarMath = $remark("deskDisplayDollarMath", () => () => (t
 
 // Convert only the formula subtree. Keep the surrounding paragraphs, marks
 // and links in the same ProseMirror HTML parse as an ordinary rich paste.
-function restoreEquations(fragment: DocumentFragment): boolean {
+export function restoreClipboardMarkup(fragment: DocumentFragment | HTMLElement): boolean {
   let changed = false;
+  // AI clients put raw TeX and file references on spans. Import these before
+  // ProseMirror flattens the visible delimiters into ordinary text.
+  for (const span of fragment.querySelectorAll("span[data-math-source], span[data-prompt-link-href]")) {
+    if (span.closest("pre,code,script,style,a") || span.children.length) continue;
+    const tex = span.getAttribute("data-math-source")?.trim();
+    const display = span.getAttribute("data-math-display");
+    if (tex && (display === "true" || display === "false")) {
+      if (/^\s*\$\$\s*$/m.test(tex)) continue;
+      const block = display === "true" && !span.closest("td,th");
+      const node = document.createElement(block ? "div" : "span");
+      node.setAttribute("data-math", tex);
+      span.replaceWith(node);
+      changed = true;
+      continue;
+    }
+    const href = span.getAttribute("data-prompt-link-href");
+    const label = span.getAttribute("data-prompt-link-label");
+    if (!href || !label || (!isExternallyOpenable(href) && !localReference(href))) continue;
+    const link = document.createElement("a");
+    link.setAttribute("href", href);
+    link.textContent = label;
+    span.replaceWith(link);
+    changed = true;
+  }
   for (const annotation of fragment.querySelectorAll('math annotation[encoding="application/x-tex"]')) {
     if (!fragment.contains(annotation) || annotation.closest("pre,code,script,style") || annotation.children.length) continue;
     const math = annotation.closest("math")!;
@@ -95,7 +120,7 @@ export const mathPaste = $prose((ctx) => new Plugin({
       if (!html || event.clipboardData.getData("vscode-editor-data")) return false;
       const template = document.createElement("template");
       template.innerHTML = html;
-      if (restoreEquations(template.content)) {
+      if (restoreClipboardMarkup(template.content)) {
         const slice = ProseParser.fromSchema(view.state.schema).parseSlice(template.content);
         view.dispatch(view.state.tr.replaceSelection(slice).scrollIntoView());
         return true;
@@ -107,7 +132,7 @@ export const mathPaste = $prose((ctx) => new Plugin({
       const sameText = (template.content.textContent ?? "").replace(/\s/g, "") === text.replace(/\s/g, "");
       // A browser may wrap Markdown source in a styled text container.
       // Keep semantic HTML and ProseMirror's internal clipboard on the rich path.
-      const markdown = /(?:^|\n)\s*(?:[-+*]|\d+[.)])\s+\S|\*\*[^*\n]+\*\*|\[[^[\]\n]+\]\\?\(|\\{1,2}[\[(]/.test(text);
+      const markdown = /(?:^|\n)\s*(?:[-+*]|\d+[.)])\s+\S|\*\*[^*\n]+\*\*|\[[^[\]\n]+\]\\?\(|\\[\[(]/.test(text);
       const wrapper = !!list || (simple && markdown && elements.every(isTextWrapper));
       const source = list ?? (simple && sameText ? text : "");
       const plain = source ? ctx.get(parserCtx)(source) : null;

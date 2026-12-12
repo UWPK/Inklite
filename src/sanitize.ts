@@ -45,6 +45,14 @@ export function sanitizeHtml(dirty: string): string {
   return DOMPurify.sanitize(dirty, CONFIG) as string;
 }
 
+/** Retain the inert source fields needed by the table importer only. */
+export function sanitizeTableClipboard(dirty: string): string {
+  return DOMPurify.sanitize(dirty, {
+    ...CONFIG,
+    ADD_ATTR: ["data-math-source", "data-math-display", "data-prompt-link-label", "data-prompt-link-href"],
+  }) as string;
+}
+
 /** Printing accepts the editor's math nodes and strips inline layout and image
  * overrides. The renderer generates KaTeX markup after sanitization. */
 export function sanitizePrintHtml(dirty: string): string {
