@@ -62,7 +62,9 @@ fn open_reference(path: &Path, line: Option<u32>) -> Result<bool, String> {
         {
             // The launcher exits successfully when handing off to an existing
             // window. A failed cold start can also exit immediately.
-            for _ in 0..20 {
+            // Cold starts on a busy machine can take several seconds.
+            // This runs off the UI thread and returns early on process exit.
+            for _ in 0..80 {
                 if let Ok(Some(status)) = child.try_wait() {
                     return Ok(status.success());
                 }
