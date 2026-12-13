@@ -1,6 +1,7 @@
 import { codeBlockSchema } from "@milkdown/kit/preset/commonmark";
 import { $prose, $view } from "@milkdown/kit/utils";
-import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
+import { diagramPreview } from "./mermaid";
+import { Plugin, PluginKey, TextSelection } from "@milkdown/kit/prose/state";
 import { Decoration, DecorationSet } from "@milkdown/kit/prose/view";
 import type { Node as PMNode } from "@milkdown/kit/prose/model";
 import type { EditorView } from "@milkdown/kit/prose/view";
@@ -19,6 +20,7 @@ const languageLabels = new Map([
   ["xml", "HTML / XML"],
   ["sql", "SQL"],
   ["yaml", "YAML"],
+  ["mermaid", "Mermaid"],
 ]);
 
 const languages = {
@@ -173,19 +175,38 @@ const codeView = $view(codeBlockSchema.node, () => (initial: PMNode, view: Edito
   controls.append(languageButton, copy);
   const pre = document.createElement("pre");
   const contentDOM = document.createElement("code"); pre.append(contentDOM); dom.append(controls, pre);
+  let diagram: ReturnType<typeof diagramPreview> | undefined;
+  const syncDiagram = () => {
+    if (node.attrs.language?.toLowerCase() !== "mermaid") {
+      diagram?.destroy();
+      diagram = undefined;
+      return;
+    }
+    diagram ??= diagramPreview(dom, pre, () => {
+      const pos = getPos();
+      if (pos === undefined) return;
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos + 1)));
+      view.focus();
+    });
+    diagram.update(node.textContent);
+  };
   syncLanguage();
+  syncDiagram();
   return {
     dom, contentDOM,
-    stopEvent: (event: Event) => controls.contains(event.target as Node),
-    ignoreMutation: (mutation: MutationRecord | { type: "selection" }) => mutation.type !== "selection" && controls.contains(mutation.target),
+    stopEvent: (event: Event) => controls.contains(event.target as Node) || !!diagram?.preview.contains(event.target as Node),
+    ignoreMutation: (mutation: MutationRecord | { type: "selection" }) => mutation.type !== "selection" && (controls.contains(mutation.target)
+      || !!diagram?.preview.contains(mutation.target) || mutation.target === pre && mutation.type === "attributes"),
     update(next: PMNode) {
       if (next.type !== node.type) return false;
       const languageChanged = next.attrs.language !== node.attrs.language;
       node = next;
       if (languageChanged) syncLanguage();
+      syncDiagram();
       return true;
     },
     destroy() {
+      diagram?.destroy();
       closeLanguageMenu?.();
       clearTimeout(copyTimer);
     },

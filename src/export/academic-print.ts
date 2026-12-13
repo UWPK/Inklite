@@ -1,3 +1,4 @@
+import { renderExportDiagrams } from "../editor/mermaid";
 import katex from "katex";
 import { sanitizePrintHtml } from "../sanitize";
 import type { AcademicVariant } from "../ui/academic-themes";
@@ -87,6 +88,9 @@ function restoreScriptTags(root: HTMLElement): void {
 export async function buildPrintHtml(raw: string, options: PrintOptions): Promise<string> {
   const parsed = new DOMParser().parseFromString(raw, "text/html");
   restoreScriptTags(parsed.body);
+  for (const pre of parsed.body.querySelectorAll('pre[data-language="mermaid" i],pre[language="mermaid" i]')) {
+    pre.classList.add("language-mermaid");
+  }
   for (const cell of parsed.body.querySelectorAll<HTMLElement>("td, th")) {
     const alignment = cell.style.textAlign;
     if (/^(?:left|center|right)$/.test(alignment)) cell.setAttribute("align", alignment);
@@ -122,6 +126,7 @@ export async function buildPrintHtml(raw: string, options: PrintOptions): Promis
     katex.render(value, math, { displayMode, output: "htmlAndMathml", throwOnError: false, trust: false });
   }
 
+  await renderExportDiagrams(root);
   if (options.theme) enhanceAcademicPrint(root);
   return "<!doctype html>" + print.documentElement.outerHTML;
 }

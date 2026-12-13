@@ -47,6 +47,7 @@ import { docToHtml, htmlToDoc, serializeDocHtml } from "./editor/html-serializer
 import type { SplitFile } from "./editor/frontmatter";
 import { joinFrontMatter, replaceFrontMatterInner, splitFrontMatter } from "./editor/frontmatter";
 
+import { renderExportDiagrams } from "./editor/mermaid";
 import { buildStandaloneHtml } from "./export/html";
 import { sanitizeHtml } from "./sanitize";
 import {
@@ -1587,7 +1588,15 @@ async function doExportHtml(): Promise<void> {
     const dirty = await markdownToHtml(markdown); // untrusted comrak output
     const safe = sanitizeHtml(dirty); // §3.3 chokepoint — before it hits a file
     const title = tab.name.replace(/\.(md|markdown)$/i, "");
-    const html = buildStandaloneHtml(safe, { title, dark: theme?.resolved() === "dark" });
+    const dark = theme?.resolved() === "dark";
+    let content = safe;
+    if (/language-mermaid/i.test(safe)) {
+      const template = document.createElement("template");
+      template.innerHTML = safe;
+      await renderExportDiagrams(template.content, dark);
+      content = template.innerHTML;
+    }
+    const html = buildStandaloneHtml(content, { title, dark });
     const suggested = `${title || "untitled"}.html`;
     const path = await exportHtml(html, suggested);
     if (path) setStatus(`已导出 ${basename(path)}`);
