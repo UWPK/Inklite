@@ -1,3 +1,4 @@
+import { mermaidBody } from "./mermaid";
 import { editorViewCtx, parserCtx, type Editor } from "@milkdown/kit/core";
 import { DOMParser as ProseParser, Fragment, Slice } from "@milkdown/kit/prose/model";
 import { Plugin, PluginKey } from "@milkdown/kit/prose/state";
@@ -99,7 +100,9 @@ export function pasteEditorText(editor: Editor, text: string, mode: "markdown" |
     const { state } = view;
     const normalized = text.replace(/\r\n?/g, "\n");
     if (state.selection.$from.parent.type.spec.code) {
-      view.dispatch(state.tr.insertText(normalized).scrollIntoView());
+      const language = state.selection.$from.parent.attrs.language;
+      const value = mode === "markdown" && language?.toLowerCase() === "mermaid" ? mermaidBody(normalized) : normalized;
+      view.dispatch(state.tr.insertText(value).scrollIntoView());
       return;
     }
     const content = mode === "markdown"
@@ -114,8 +117,16 @@ export const mathPaste = $prose((ctx) => new Plugin({
   key: new PluginKey("desk-math-html-paste"),
   props: {
     handlePaste(view, event) {
-      if (view.state.selection.$from.parent.type.spec.code || !event.clipboardData) return false;
+      if (!event.clipboardData) return false;
       const text = event.clipboardData.getData("text/plain");
+      const parent = view.state.selection.$from.parent;
+      if (parent.type.spec.code) {
+        if (parent.attrs.language?.toLowerCase() !== "mermaid") return false;
+        const body = mermaidBody(text);
+        if (!body || body === text) return false;
+        view.dispatch(view.state.tr.insertText(body).scrollIntoView());
+        return true;
+      }
       const html = event.clipboardData.getData("text/html");
       if (!html || event.clipboardData.getData("vscode-editor-data")) return false;
       const template = document.createElement("template");

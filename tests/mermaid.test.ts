@@ -3,7 +3,16 @@ import { createEditor } from "../src/editor/milkdown";
 import { docToMarkdown } from "../src/editor/serializer";
 import { docToHtml } from "../src/editor/html-serializer";
 import { buildPrintHtml } from "../src/export/academic-print";
-import { renderExportDiagrams } from "../src/editor/mermaid";
+import { mermaidBody, renderExportDiagrams } from "../src/editor/mermaid";
+
+it("unwraps a Markdown example inside a diagram, preserving labels and separate blocks", () => {
+  const body = 'flowchart TD\n  A["第一行<br/>第二行"] --> B';
+  const fenced = "```mermaid\n" + body + "\n```";
+  expect(mermaidBody(fenced)).toBe(body);
+  expect(mermaidBody("```mermaid\n" + body)).toBe(body);
+  expect(mermaidBody(fenced + "\n" + fenced)).toBe(fenced + "\n" + fenced);
+  expect(mermaidBody(body)).toBe(body);
+});
 
 vi.mock("mermaid", () => ({ default: {
   initialize() {},

@@ -1,3 +1,18 @@
+// A complete Markdown example may be pasted into an existing diagram.
+export function mermaidBody(source: string): string {
+  const opening = /^\s*(`{3,}|~{3,})[ \t]*mermaid[ \t]*\r?\n/i.exec(source);
+  if (!opening) return source;
+  const lines = source.slice(opening[0].length).trimEnd().split(/\r?\n/);
+  const fence = opening[1];
+  const end = lines.findIndex(line => {
+    const marker = line.trim();
+    return marker.startsWith(fence) && marker === fence[0].repeat(marker.length);
+  });
+  if (end >= 0 && end !== lines.length - 1) return source;
+  if (end >= 0) lines.pop();
+  return lines.join("\n");
+}
+
 let serial = 0;
 let queue = Promise.resolve();
 let palette: boolean | undefined;
@@ -8,10 +23,30 @@ export function diagramUrl(source: string, dark: boolean): Promise<string> {
   const task = queue.then(async () => {
     const { default: mermaid } = await import("mermaid");
     if (palette !== dark) {
+      const colors = dark
+        ? { canvas: "#212121", fill: "#303134", border: "#585b60", text: "#f1f1f2", line: "#a4a7ae", group: "#27282b" }
+        : { canvas: "#ffffff", fill: "#f6f7f8", border: "#c6cbd1", text: "#21252b", line: "#777e87", group: "#fafafa" };
       mermaid.initialize({
         startOnLoad: false, securityLevel: "strict", suppressErrorRendering: true,
-        theme: dark ? "dark" : "default", htmlLabels: false,
-        flowchart: { htmlLabels: false },
+        theme: "base", htmlLabels: false,
+        themeVariables: {
+          darkMode: dark, background: colors.canvas,
+          fontFamily: '"Segoe UI", "Microsoft YaHei", sans-serif', fontSize: "15px",
+          primaryColor: colors.fill, primaryBorderColor: colors.border, primaryTextColor: colors.text,
+          secondaryColor: colors.group, secondaryTextColor: colors.text, secondaryBorderColor: colors.border,
+          tertiaryColor: colors.group, tertiaryTextColor: colors.text, tertiaryBorderColor: colors.border,
+          lineColor: colors.line, textColor: colors.text, edgeLabelBackground: colors.canvas,
+          clusterBkg: colors.group, clusterBorder: colors.border,
+        },
+        themeCSS: `
+          .node rect.basic { rx: 7px; ry: 7px; stroke-width: 1px; }
+          .flowchart-link.edge-thickness-normal { stroke-width: 1.25px; }
+          .marker { fill: ${colors.line}; stroke: ${colors.line}; }
+        `,
+        flowchart: {
+          htmlLabels: false, curve: "monotoneY", nodeSpacing: 26, rankSpacing: 38,
+          padding: 12, diagramPadding: 14, wrappingWidth: 320,
+        },
       });
       palette = dark;
     }
@@ -19,7 +54,7 @@ export function diagramUrl(source: string, dark: boolean): Promise<string> {
     host.style.cssText = "position:fixed;left:-10000px;top:0;width:960px;visibility:hidden";
     document.body.append(host);
     try {
-      const { svg } = await mermaid.render("inkliteDiagram" + ++serial, source, host);
+      const { svg } = await mermaid.render("inkliteDiagram" + ++serial, mermaidBody(source), host);
       // Use an image context, including in exported files. No live SVG handlers.
       // Standalone SVG images otherwise default to a 300px browser viewport.
       const bounds = /<svg\b[^>]*\bviewBox="([^"]+)"/.exec(svg)?.[1].split(/\s+/).map(Number);
