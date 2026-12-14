@@ -44,6 +44,24 @@
   resize: vertical;
   scrollbar-width: none;
 }
+.desk-math-inline.editing > .desk-math-preview { display: none; }
+#write .desk-math-inline .desk-math-field :is(.desk-math-input, .desk-math-overlay) {
+  min-width: 2ch;
+  min-height: 0;
+  height: 1.5em;
+  border: 0;
+  outline: none;
+  padding: 0;
+  background: transparent;
+  white-space: pre;
+  resize: none;
+}
+#write .desk-math-inline .desk-math-field .desk-math-input {
+  field-sizing: content;
+  width: auto;
+  max-width: 100%;
+  overflow: hidden;
+}
 #write .desk-math-input::selection { color: transparent; background: color-mix(in srgb, var(--accent) 24%, transparent); }
 @media (forced-colors: active) {
   #write .desk-math-field .desk-math-overlay { display: none; }

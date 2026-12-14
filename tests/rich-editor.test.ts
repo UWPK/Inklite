@@ -22,13 +22,34 @@ async function mount(markdown: string, onChange?: () => void) {
   return editor = await createEditor({ root, initial: markdown, onChange });
 }
 
+function editInline() {
+  document.querySelector(".desk-math-inline .desk-math-preview")!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+}
+
+it("keeps inline math in reading mode on click and closes in-place editing on blur", async () => {
+  const ed = await mount("Left $x$ right\n");
+  const root = document.querySelector<HTMLElement>("#write")!;
+  const preview = root.querySelector<HTMLElement>(".desk-math-preview")!;
+  const rendered = preview.firstChild;
+  const input = root.querySelector("textarea")!;
+  preview.click();
+  expect(input.hidden).toBe(true);
+  editInline();
+  expect(document.activeElement).toBe(input);
+  expect(root.querySelector(".desk-math-actions")).toBeNull();
+  root.focus();
+  expect(input.hidden).toBe(true);
+  expect(preview.firstChild).toBe(rendered);
+  expect(docToMarkdown(ed).trim()).toBe("Left $x$ right");
+});
+
 it("round trips inline and block math and keeps their LaTeX editable", async () => {
   const ed = await mount("Euler $e^{i\\pi}+1=0$.\n\n$$\n\\ce{H2O}\n$$\n");
   expect(docToMarkdown(ed)).toContain("$e^{i\\pi}+1=0$");
   expect(docToMarkdown(ed)).toContain("\\ce{H2O}");
   const math = document.querySelector<HTMLElement>(".desk-math-inline")!;
   expect(math.querySelector(".katex")).not.toBeNull();
-  (math.querySelector("span") as HTMLElement).click();
+  editInline();
   const input = math.querySelector("textarea")!;
   input.value = "x^2"; input.dispatchEvent(new Event("input", { bubbles: true }));
   expect(docToMarkdown(ed)).toContain("$x^2$");
@@ -148,7 +169,7 @@ it("pastes a grid into a selected rectangle without changing other cells", async
 it("updates formula edits live and groups an edit session into one undo", async () => {
   let changes = 0;
   const ed = await mount("$x$\n", () => changes++);
-  const open = () => { (document.querySelector(".desk-math > span") as HTMLElement).click(); return document.querySelector<HTMLTextAreaElement>(".desk-math-input")!; };
+  const open = () => { editInline(); return document.querySelector<HTMLTextAreaElement>(".desk-math-input")!; };
   let input = open();
   input.value = "xy"; input.dispatchEvent(new Event("input", { bubbles: true }));
   input.value = "xyz"; input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -170,7 +191,7 @@ it("updates formula edits live and groups an edit session into one undo", async 
 
 it("prevents line breaks in inline math and leaves IME keys alone", async () => {
   const ed = await mount("$x$\n");
-  (document.querySelector(".desk-math > span") as HTMLElement).click();
+  editInline();
   const input = document.querySelector<HTMLTextAreaElement>(".desk-math-input")!;
   const enter = new KeyboardEvent("keydown", { key: "Enter", cancelable: true }); input.dispatchEvent(enter);
   expect(enter.defaultPrevented).toBe(true);
@@ -355,7 +376,7 @@ it("keeps unsupported node selections unchanged when inserting math", async () =
 });
 it("reflects external undo in a still-open formula editor", async () => {
   const ed = await mount("$x$\n");
-  (document.querySelector(".desk-math > span") as HTMLElement).click();
+  editInline();
   const input = document.querySelector<HTMLTextAreaElement>(".desk-math-input")!;
   input.value = "xy"; input.dispatchEvent(new Event("input", { bubbles: true }));
   ed.action((ctx) => { const view = ctx.get(editorViewCtx); expect(undo(view.state, view.dispatch)).toBe(true); });
@@ -483,7 +504,7 @@ it("reads a display formula inside a blockquote without taking its prefixes into
 
 it.each(["Backspace", "Delete"])("removes a cleared inline formula with %s and restores it on undo", async (key) => {
   const ed = await mount("Left $x+1$ right\n");
-  document.querySelector<HTMLElement>(".desk-math > span")!.click();
+  editInline();
   const input = document.querySelector<HTMLTextAreaElement>(".desk-math-input")!;
   const nonempty = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
   input.dispatchEvent(nonempty);

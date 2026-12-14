@@ -94,6 +94,7 @@ function makeView(display: boolean, parse: (markdown: string) => PMNode) {
     input.className = "desk-math-input";
     input.setAttribute("aria-label", "LaTeX 公式");
     input.hidden = true;
+    if (!display) input.rows = 1;
     const field = document.createElement(display ? "div" : "span");
     field.className = "desk-math-field";
     const overlay = document.createElement("pre");
@@ -118,8 +119,12 @@ function makeView(display: boolean, parse: (markdown: string) => PMNode) {
     const remove = button("删除公式");
     remove.classList.add("desk-math-remove");
     remove.hidden = true;
-    dom.append(preview, field, actions);
+    dom.append(preview, field);
+    if (display) dom.append(actions);
+    let renderedValue: string | undefined;
     const render = (value: string) => {
+      if (value === renderedValue) return;
+      renderedValue = value;
       const empty = !value.trim();
       preview.toggleAttribute("data-empty", empty);
       if (empty) preview.textContent = "输入公式";
@@ -180,10 +185,11 @@ function makeView(display: boolean, parse: (markdown: string) => PMNode) {
       firstChange = true;
       editTime = Date.now();
       edits.add(edit);
-      input.focus();
+      input.focus({ preventScroll: true });
     };
     dom.addEventListener("desk-open-math", open);
-    preview.addEventListener("click", open);
+    if (!display) preview.title = "双击编辑行内公式";
+    preview.addEventListener(display ? "click" : "dblclick", open);
     select.addEventListener("click", () => { input.focus(); input.select(); });
     box.addEventListener("click", () => { assist.box(); onInput(); input.focus(); });
     remove.addEventListener("click", () => removeFormula(-1));
@@ -206,7 +212,7 @@ function makeView(display: boolean, parse: (markdown: string) => PMNode) {
       assist.inputChanged(!composing && event instanceof InputEvent && !event.isComposing ? event : undefined);
       if (!composing) sync();
       clearTimeout(timer);
-      timer = setTimeout(() => render(cleanValue()), 120);
+      if (display) timer = setTimeout(() => render(cleanValue()), 120);
     };
     input.addEventListener("input", onInput);
     input.addEventListener("paste", (event) => {
@@ -266,7 +272,8 @@ function makeView(display: boolean, parse: (markdown: string) => PMNode) {
     render(current.attrs.value as string);
     return {
       dom,
-      stopEvent: () => true,
+      // Let ProseMirror track intervening clicks so repeated returns to text do not count as a triple click.
+      stopEvent: (event: Event) => display || !input.hidden || event.type !== "mousedown",
       ignoreMutation: () => true,
       destroy() { clearTimeout(timer); edits.delete(edit); },
       update(next: PMNode) {
